@@ -25,7 +25,7 @@ def get_align_position(plasmid_name):
             a string of the plasmid's fasta ID: x_user
     """
     align_pos = []
-    with open("test_dnadiff_results%s/%s.nucmer.delta.1coords"%(folder,plasmid_name)) as f:
+    with open("temp%s/%s.nucmer.delta.1coords"%(folder,plasmid_name)) as f:
         for line in f:
             entry = line.split()
             new_pos = (int(entry[0]),int(entry[1]))
@@ -101,7 +101,7 @@ def get_pos_dict(pan_list, plasmid_nums):
             --------Get Aligned Plasmids Position---------
             """
             align_pos = []
-            with open("test_dnadiff_results%s/%s.nucmer.delta.1coords"%(folder,plasmid_name)) as f:
+            with open("temp%s/%s.nucmer.delta.1coords"%(folder,plasmid_name)) as f:
                 for line in f:
                     entry = line.split()
                     if float(entry[10]) > 0.5:
@@ -274,7 +274,6 @@ def predict_lab(frag_pos, annotation_result,lab_frag):
 
 def make_prediction(prediction_list):
     pan = read_file("adp_full_pangenome_train%s.fasta"%batch)
-#    pan = read_file("adp_full_pangenome_geq10.fasta")  
     frags_pan_genome = get_frag_positions(pan)
     print("STEP1 get pan-genome fragments")
     annotation_result,lab_frag = read_annotation("lab_annotation_train%s.txt"%batch)
@@ -283,7 +282,7 @@ def make_prediction(prediction_list):
     author_list = get_author_list(annotation_result)
     
 
-    h1 = open("plaster_test_correct_score_normalization_not_zero_summary_modified%s.txt"%batch,"w")
+    h1 = open("prediction_lab_score_summary%s.txt"%batch,"w")
 
 
     count_predicted = 0
@@ -308,7 +307,7 @@ def make_prediction(prediction_list):
             """
             
             aligned_pos = []
-            with open("test_dnadiff_results%s/%s.nucmer.delta.1coords"%(folder,plasmid_name)) as f:
+            with open("temp%s/%s.nucmer.delta.1coords"%(folder,plasmid_name)) as f:
                 for line in f:
                     entry = line.split()
                     new_pos = (int(entry[0]),int(entry[1]))
@@ -374,7 +373,7 @@ def make_prediction(prediction_list):
                 correct[plasmid_name] = (real_lab, id, final_prediction)
 
             else:
-                #print("unpredicted",id,str(final_prediction_score))
+
                 unpredicted += 1
                 flag2 = False
         
@@ -404,7 +403,7 @@ def make_prediction(prediction_list):
                     no_occurrence[plasmid_name] = (real_lab, id)
 
 
-    with open("correct_plaster_test_correct_score_normalization_not_zero_modified%s.text"%batch, "w") as f:
+    with open("correct_prediction_lab_score%s.text"%batch, "w") as f:
         f.write(str(count_predicted) + "\n")
         for key, val in correct.items():
             f.write("Plasmid No. " + key + "; ID No. " + val[1] + "\n")
@@ -416,7 +415,7 @@ def make_prediction(prediction_list):
             f.write("\n \n")
         f.close()
 
-    with open("unpredicted_plaster_test_correct_score_normalization_not_zero_modified%s.text"%batch, "w") as f:
+    with open("unpredicted_lab_score%s.text"%batch, "w") as f:
         f.write("Unpredicted but whose lab is in fragments: " + str(in_frag) + "\n")
         f.write("Unpredicted but whose lab is in annotation: " + str(in_lab_list) + "\n")
         for key, val in unpredicted_result.items():
@@ -424,14 +423,14 @@ def make_prediction(prediction_list):
             f.write("Actual Lab: " + str(val[0]) + "\n")
         f.close()
 
-    with open("no_occurence_plaster_test_correct_score_normalization_not_zero_modified%s.text"%batch, "w") as f:
+    with open("no_occurence_lab_score%s.text"%batch, "w") as f:
         f.write(str(len(no_occurrence)) + str(no_oc) + "\n")
         for key, val in no_occurrence.items():
             f.write("Plasmid No. " + key + "; ID No. " + val[1] + "\n")
             f.write("Actual Lab: " + str(val[0]) + "\n")
         f.close()
 
-    with open("no_prediction_plaster_test_correct_score_normalization_not_zero_modified%s.text"%batch, "w") as f:
+    with open("no_prediction_lab_score%s.text"%batch, "w") as f:
         for i in no_prediction_lst:
             f.write(str(i) + "\n")
         
@@ -449,7 +448,6 @@ def make_prediction(prediction_list):
 """
 ------------------ RUN THE PROGRAM ----------------------------
 """
-#f1 = open("geq10_plasmid_file.text") 
 f1 = open("plaster_test%s.text"%batch)
 for line in f1:
     plasmid_list = line.split("\t")
