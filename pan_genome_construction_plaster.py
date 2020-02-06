@@ -24,9 +24,9 @@ def plaster(train_file):
             ##MUMmer 4
             
             # OPTION1 default sequence identity     
-            os.system("/scratch/software/mummer-4.0.0beta/nucmer -t 80 --maxmatch %s %s -p %s.nucmer"%(ref,file,file))
+            os.system("/path/mummer-4.0.0beta/nucmer -t 80 --maxmatch %s %s -p %s.nucmer"%(ref,file,file))
             deltaname = "%s.nucmer.delta"%file
-            os.system("/scratch/software/mummer-4.0.0beta/dnadiff -d %s -p %s"%(deltaname,deltaname))
+            os.system("/path/mummer-4.0.0beta/dnadiff -d %s -p %s"%(deltaname,deltaname))
     
         
             ## OPTION2 sequence identity 99%
