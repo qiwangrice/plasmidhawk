@@ -1,282 +1,177 @@
-import os 
-name = "_geq10"
-def read_file (filename):
-    """
-    Input: a .fasta file containing a pan-genome sequence 
-    Output: a string representation of the sequence
-    """
-    file = open(filename, "r")
-    line = file.readline()
-    sequence = ""
-    while line:
-        line = line.rstrip('\n')
-        if '>' not in line:
-            sequence += line 
-        line = file.readline()
-    file.close()
-    return sequence
+import os
+import argparse
+from Bio import SeqIO
 
-def get_frag_positions(pan_genome):
-    """
-    Input: the string representation of the pan-genome  
-    Output: a list of tuples containing the start and end position of all fragments in order in the pan-genome 
-    """
-    pos_list = []
-    start = 0
-    end = 0
-    while end < len(pan_genome):
-        if (end + 11 < len(pan_genome)) and (pan_genome[end+1:end+11] == "NNNNNNNNNN"):
-            n_pos = end + 10
-            while (n_pos + 1 < len(pan_genome)) and (pan_genome[n_pos + 1] == "N"):
-                n_pos += 1
-            pos_list.append((start, end))
-            start = n_pos + 1
-            end = start
-        else:
-            end += 1
-    if pan_genome[-1] != "N":
-        pos_list.append((start, end-1))
-    pos_list.sort()
-    return pos_list
-
-def get_align_position(plasmid_name):
-    """
-    Input: the name of the plasmid file (adp_full_length_x.fasta)
-    Output: a list of tuples containing the start and end positions of the aligned parts
-            a string of the plasmid's fasta ID: x_user
-    """
-    align_pos = []
-    with open("%s.nucmer.delta.1coords"%(plasmid_name)) as f:
-        for line in f:
-            entry = line.split()
-            if float(entry[10]) > 0.5:
-                new_pos = (int(entry[0]),int(entry[1]))
-                align_pos.append(new_pos)
-            idname = entry[-1]
-            
-            # correct some ids in the wrong format        
-            if idname == "pAAV-minCMV-mCherry":
-                idname = "27970"
-            if idname == "pCMV5B-TGFbeta":
-                idname = "11763"
-            if idname == "pMJ922":
-                idname = "78312"
-            if idname == "pSYC-181":
-                idname = "31566"
-            if idname == "pMJ923":
-                idname = "78313"
-            if idname == "pRSF-KpDcr1":
-                idname = "32022"
-      
-    return align_pos, idname
-
-def convert_to_fragments(aligned_pos,pan_list):
-    """
-    Input: a list of tuples containing the start and end position of parts in the pan-genome;
-           a list of tuples containing the start and end position of all fragments in the pan-genome 
-    Output: a list of tuples containing the start and end position of fragments in the pan-genome
-    (arranged in order with respect to the start position)
-    """
-    # make sure all the start position is smaller than the end position
-    new_pos_list = []
-    for item in aligned_pos:
-        if item[1] < item[0]:
-            new_pos_list.append((item[1],item[0]))
-        else:
-            new_pos_list.append(item)
-    
-    frag_pos = set()
-    for idx1 in range(len(new_pos_list)):
-        for idx2 in range(len(pan_list)):
-            # aligned plasmids start pos < pan-genome fragment end position &
-            # aligned plasmids end pos > pan-genome fragment start position
-            if (new_pos_list[idx1][1] >= pan_list[idx2][0]) and (new_pos_list[idx1][0] <= pan_list[idx2][1]):                
-                frag_pos.add(pan_list[idx2])
+class pan_genome_annotation():
+    def __init__(self, list_filename, ref, lab_list, align_identity, thread, output_file):
+        self.ref = ref
+        self.identity = align_identity
+        self.thread = thread
+        self.metadata = lab_list
+        self.output_name = output_file
+        file1 = open(list_filename)
+        for line in file1:
+            train_list = line.split("\t")
+        train_list = list(filter(None, train_list))
+        self.train = train_list
+    # STEP1 align query sequence to final pan-genome     
+    def dnadiff(self):
+        for filename in self.train:
+            if os.path.isfile(filename):
+                print(filename)
+                os.system("./mummer-4.0.0beta2/nucmer -t %s --maxmatch %s %s -p %s.align" \
+                          %(self.thread, self.ref, filename, filename))
+                deltaname = "%s.align.delta"%filename
+                os.system("./mummer-4.0.0beta2/delta-filter -i %i %s > %s.delta-filter" \
+                          %(self.identity, deltaname, deltaname))
+                deltafilter = "%s.delta-filter"%deltaname
+                os.system("./mummer-4.0.0beta2/dnadiff -d %s -p %s" \
+                          %(deltafilter, deltaname))
+    #STEP2 get pan-genome fragment positions
+    def pan_genome_frag_position(self):
+        record = SeqIO.read("%s"%self.ref, "fasta")
+        pan_genome = str(record.seq).upper()
+        pos_list = []
+        start = 0
+        end = 0
+        while end < len(pan_genome):
+            if (end + 11 < len(pan_genome)) and (pan_genome[end+1:end+11] == "NNNNNNNNNN"):
+                n_pos = end + 10
+                while (n_pos + 1 < len(pan_genome)) and (pan_genome[n_pos + 1] == "N"):
+                    n_pos += 1
+                pos_list.append((start, end))
+                start = n_pos + 1
+                end = start
             else:
-                continue
-    # sort the tuples based on the first element
-    frag_pos = list(frag_pos) 
-    frag_pos.sort()
-    return frag_pos
-
-
-def get_pos_dict(pan_list, plasmid_nums):
-    """
-    Input: a list of tuples containing the start and end position of all fragments in the pan-genome, the input plasmids' file numbers
-    Output: a dictionary where keys are tuples containing file name and id of synthetic plasmids (filename, id) and values are lists
-    that contain the start and end position of fragments in the pan-genome that align with the plasmids
-    """
-    align_frag_dict = {}
-    for num in plasmid_nums:
-        
-        # input training plasmid file name
-
-        plasmid_name = "adp_full_length_%i.fasta"%num
-        
-        if os.path.isfile(plasmid_name):
-            """
-            --------Get Aligned Plasmids Position---------
-            """
-            align_pos = []
-            # input training plasmid alignment results
-            with open("%s.nucmer.delta.1coords"%(plasmid_name)) as f:
-                for line in f:
+                end += 1
+        if pan_genome[-1] != "N":
+            pos_list.append((start, end-1))
+        pos_list.sort()
+        return pos_list
+    #STEP3 query sequences' pan-genome fragments 
+    #{(file_name,plasmid_id):[align_frag1,align_frag2,...]}
+    def get_align_frag(self, pan_genome_pos_list):
+        name_dict = {"pAAV-minCMV-mCherry":"27970", "pCMV5B-TGFbeta":"11763", \
+        "pMJ922":"78312", "pSYC-181":"31566", "pMJ923":"78313", "pRSF-KpDcr1":"32022"}
+        align_frag_dict = {}
+        for filename in self.train:
+            deltaname = "%s.align.delta"%filename
+            #3.a get query sequence alignment positions at pan-genome
+            if os.path.isfile("%s.1coords"%deltaname):
+                align_pos = []
+                file2 = open("%s.1coords"%deltaname)
+                print("%s.1coords"%deltaname)
+                for line in file2:
                     entry = line.split()
                     if float(entry[10]) > 0.5:
-                        new_pos = (int(entry[0]),int(entry[1]))
+                        # make sure start position is smaller than end position
+                        if int(entry[0]) < int(entry[1]):
+                            new_pos = (int(entry[0]), int(entry[1]))
+                        else:
+                            new_pos = (int(entry[1]), int(entry[0]))
                         align_pos.append(new_pos)
                     idname = entry[-1]
-
-                    # correct some ids in the wrong format        
-                    if idname == "pAAV-minCMV-mCherry":
-                        idname = "27970"
-                    if idname == "pCMV5B-TGFbeta":
-                        idname = "11763"
-                    if idname == "pMJ922":
-                        idname = "78312"
-                    if idname == "pSYC-181":
-                        idname = "31566"
-                    if idname == "pMJ923":
-                        idname = "78313"
-                    if idname == "pRSF-KpDcr1":
-                        idname = "32022"
-            
-            aligned_frags = convert_to_fragments(align_pos,pan_list)
-            align_frag_dict[(str(plasmid_name),str(idname))] = aligned_frags
-
-    return align_frag_dict
-
-
-def get_lab_dict(pos_dict):
-    """
-    Input: a dictionary where keys are tuples containing file name and id of synthetic plasmids (filename, id) and values are lists
-    that contain the start and end position of fragments in the pan-genome that align with the plasmids
-    Output: a dictionary where keys are tuples containing the position of a fragment in the pan-genome and values are their lab-of-origin
-    """
-    frag_origin = {}
-
-    for key, val in pos_dict.items():
-        # plasmsid id
-        id = key[1]
-        num = id.split("_")[0]
-
-        for frag in val:
-            if frag in frag_origin.keys():
-                frag_origin[frag].add(num)
+                if idname in name_dict.keys():
+                    idname = name_dict[idname]
+                #3.b get overlapping fragments in the pan-genome, which align to the query sequence
+                frag_pos = set()
+                for idx1 in range(len(align_pos)):
+                    for idx2 in range(len(pan_genome_pos_list)):
+                        # aligned plasmids start pos < pan-genome fragment end position &
+                        # aligned plasmids end pos > pan-genome fragment start position
+                        if (align_pos[idx1][1] >= pan_genome_pos_list[idx2][0]) and (align_pos[idx1][0] <= pan_genome_pos_list[idx2][1]):
+                            frag_pos.add(pan_genome_pos_list[idx2])
+                        else:
+                            continue
+                # sort the tuples based on the first element
+                aligned_frag_pos = list(frag_pos)
+                aligned_frag_pos.sort()
+                #print(aligned_frag_pos)
+                align_frag_dict[(filename, idname)] = aligned_frag_pos
+        #print(align_frag_dict)
+        return align_frag_dict
+    #STEP4: pan-genome fragements' lab-of-origin  
+    #{pan_genome_frag1: [plasmid1,plasmid2,...]}
+    def get_lab_dict(self, align_frag_dict):
+        frag_origin = {}
+        for key, val in align_frag_dict.items():
+            # plasmsid id
+            id = key[1]
+            if "_" in id:
+                #customized id process plasmidID_user or plasmidID_addgene
+                num = id.split("_")[0]
             else:
-                frag_origin[frag] = {num}
-    return frag_origin
+                num = id
 
-def read_authors(filename):
-    """
-    Input: the filename of the author information .text file
-    Output: a dictionary where keys are plasmids ids and
-    values are their corresponding lab-of-origins
-    """
-    labdict = {}
-    with open(filename, "r") as f:
-        for line in f:
-            entry = line.split(":")
+            for frag in val:
+                if frag in frag_origin.keys():
+                    frag_origin[frag].add(num)
+                else:
+                    frag_origin[frag] = {num}
+        return frag_origin
+    #STEP5: read lab-plasmids metadata
+    #format: lab_name: pl1 pl2 pl3 
+    # frag_lab_dict frag: [(lab1,no. of pl),(lab2,no. of pl) ...]
+    def read_authors(self, frag_origin):
+        labdict = {}
+        authors = open(self.metadata)
+        for line in authors:
+            entry = line.rstrip().split(":")
             lab = entry[0]
-            pl_list = entry[1].replace("\n","").split("\t")
+            pl_list = entry[1].split("\t")
             for pl in pl_list:
-                if pl != " " and pl != "":
+                if pl not in (" ", ""):
                     labdict[pl] = lab
-    f.close()
-    return labdict
-
-def frag_to_author (labdict, frag_origin):
-    """
-    Input: the dictionary that maps plasmids ids to their
-    lab-of-origins and a dictionary that maps fragments to their
-    annotated plasmids ids
-    
-    Output: (frag start pos, frag end pos) : [lab1,lab2,lab3]
-    """
-    frag_lab_dict = {}
-    for key, vals in frag_origin.items():
-        lab = set([])
-        for pl in vals:
-            lab.add(labdict[pl])
-        frag_lab_dict[key] = list(lab)
-
-    return frag_lab_dict
-
-def write_annotation(frag_lab_dict, filename):
-      with open(filename,"w") as handle:
-        for key in sorted(frag_lab_dict.keys()):
-            val = sorted(frag_lab_dict[key])
-            handle.write(">"+str(key) + "\n")
-            for idx in range(len(val)):
-                if idx == len(val) - 1:
-                    handle.write(val[idx])
+        frag_lab_dict = {}
+        for key, vals in frag_origin.items():
+            lab_dict = {}
+            for pl in vals:
+                lab = labdict[pl]
+                if lab in lab_dict.keys():
+                    lab_dict[lab] += 1
                 else:
-                    handle.write(val[idx] + "; ")
+                    lab_dict[lab] = 1            
+            frag_lab_dict[key] = sorted(lab_dict.items(), key=lambda kv: kv[1], reverse=True)
+        return frag_lab_dict
+    #write annotation
+    def write_annotation(self, frag_lab_dict):
+        handle = open(self.output_name, "w")
+        for key in sorted(frag_lab_dict.keys()):
+            val = frag_lab_dict[key]
+            handle.write(">"+str(key) + "\n")
+            for lab_pl in val[:-1]:
+                handle.write(str(lab_pl))
+            handle.write(str(val[-1]) + "; ")
             handle.write("\n")
 
-def generate_annotation(plasmid_lst):
-    """
-    Input: a list of plasmids' file numbers, annotation file name
-    The function writes a file containing the annotation
-    """
-    #pan_genome_seq = read_file("adp_full_pangenome_train%s.fasta"%name)
-    pan_genome_seq = read_file("adp_full_pangenome_geq10.fasta")
-    authors = read_authors("lab_plasmids_geq10.text")
-    print ("Step 1: all files read")
+#main function
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-i", "--input_file_name", \
+                        help="List of comma-separated input query sequence fasta file")
+    parser.add_argument("-r", "--input_pan_genome", \
+                        help="input pan-genome fasta file")
+    parser.add_argument("-m", "--input_metadata", \
+                        help="input lab-plasmid metadata")
+    parser.add_argument("-o", "--output_file_name", default="pan_genome_annotation", \
+                        help="output pan-genome lab-of-origin annotation")
+    parser.add_argument("-t", "--thread", default=20, \
+                        help="Number of threads")
+    parser.add_argument("-d", "--identity", default=0, \
+                        help="Minimum alignment identity [0,100], default 0")
+    options = parser.parse_args()
+    annotation = pan_genome_annotation(list_filename=options.input_file_name, \
+                                       ref=options.input_pan_genome, lab_list=options.input_metadata, \
+                                       align_identity=options.identity, thread=options.thread, \
+                                       output_file=options.output_file_name)
+    #annotation.dnadiff()
+    pan_genome_pos_list = annotation.pan_genome_frag_position()
+    align_frag_dict = annotation.get_align_frag(pan_genome_pos_list)
+    frag_origin = annotation.get_lab_dict(align_frag_dict)
+    frag_lab_dict = annotation.read_authors(frag_origin)
+    annotation.write_annotation(frag_lab_dict)
 
-    pan_list = get_frag_positions(pan_genome_seq)
-    print ("Step 2: pan-genome fragments read")
+#run main function
+main()
 
-    plasmid_frag_dict = get_pos_dict(pan_list, plasmid_lst)
-    print ("Step 3: plasmids paired with fragments")
 
-    frag_id_dict = get_lab_dict(plasmid_frag_dict)
-    print ("Step 4: fragments annotated with plasmids' ids")
-
-    frag_lab_dict = frag_to_author(authors, frag_id_dict)
-    print ("Step 5: fragments annotated with labs information")
-    
-    with open("lab_annotation_train%s.txt"%name,"w") as handle:
-        for key in sorted(frag_lab_dict.keys()):
-            val = sorted(frag_lab_dict[key])
-            handle.write(">"+str(key) + "\n")
-            for idx in range(len(val)):
-                if idx == len(val) - 1:
-                    handle.write(val[idx])
-                else:
-                    handle.write(val[idx] + "; ")
-            handle.write("\n")
-    
-    print ("Step 6: annotation file (lab) written")
-
-    with open("pl_annotation_train%s.txt"%name,"w") as handle2:
-        for key in sorted(frag_id_dict.keys()):
-            val = sorted(frag_id_dict[key])
-            handle2.write(">"+str(key) + "\n")
-            for idx in range(len(val)):
-                if idx == len(val) - 1:
-                    handle2.write(val[idx])
-                else:
-                    handle2.write(val[idx] + "; ")
-            handle2.write("\n")
-    print ("Step 7: annotation file (plasmid) written")
-
-"""
------------------- RUN THE PROGRAM ----------------------------
-"""
-# Select training plasmids from all the Addgene plasmids
-#f1 = open("plaster_train.text")
-f1 = open("geq10_plasmid_file.text")
-
-for line in f1:
-    pl_train = line.split("\t")
-
-plasmid_list = []
-
-# loop through all thd Addgene plasmids files and select the training plasmids
-#files for annotations
-for i in range(0,51046):
-    if str(i) in pl_train:
-        plasmid_list.append(i)
-print("total no. trained pl included",len(plasmid_list))
-generate_annotation(plasmid_list)
