@@ -1,4 +1,14 @@
-**PlasmidHawk:**
+# **PlasmidHawk**
+
+unknown synthetic sequence lab-of-origin prediction software
+
+## **Usage**
+
+## **Description**
+
+**Pipeline**
+
+## **Paper**
 
 pan_genome_construction_plsater.py: build pan-genome using Plaster
 
