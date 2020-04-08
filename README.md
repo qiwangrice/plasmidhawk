@@ -8,7 +8,7 @@ unknown synthetic sequence lab-of-origin prediction software
 
 **Pipeline**
 
-![alt text](image/plasmidhawk_pipeline.png)
+![alt text](image/plasmidhawk_pipeline.pdf)
 
 ## **Paper**
 
