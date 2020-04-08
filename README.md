@@ -2,6 +2,10 @@
 
 sequence alignment-based lab-of-origin prediction software
 
+## Dependencies
+**Dependencies:** In order to run PlasmidHawk, you will need [Python 3.x](https://www.python.org/download/releases/3.0/)
+
+
 ## **Usage**
 
 ### **Step1** Pan-genome construction
@@ -62,7 +66,7 @@ python plasmidhawk_prediction.py [Flags]
 
 **Pipeline**
 
-![](image/plasmidhawk_pipeline.pdf)
+![](image/plasmidhawk_pipeline.png)
 
 ## **Paper**
 
