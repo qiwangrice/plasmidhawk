@@ -62,7 +62,7 @@ python plasmidhawk_prediction.py [Flags]
 
 **Pipeline**
 
-![alt text](image/plasmidhawk_pipeline.pdf)
+![](image/plasmidhawk_pipeline.pdf)
 
 ## **Paper**
 
