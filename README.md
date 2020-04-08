@@ -8,6 +8,8 @@ unknown synthetic sequence lab-of-origin prediction software
 
 **Pipeline**
 
+![alt text](image/plasmidhawk_pipeline.png)
+
 ## **Paper**
 
 pan_genome_construction_plsater.py: build pan-genome using Plaster
