@@ -1,8 +1,58 @@
 # **PlasmidHawk**
 
-unknown synthetic sequence lab-of-origin prediction software
+sequence alignment-based lab-of-origin prediction software
 
 ## **Usage**
+
+### **Step1** Pan-genome construction
+``
+python plaster_shell.py [Flags]
+``
+```
+usage: plaster_shell.py [-h] [-i INPUT_FILE_NAME] [-o OUTPUT_FILE_NAME]
+                        [-t THREAD] [-l LENGTH]
+
+optional arguments:
+  -h, --help            show this help message and exit
+  -i INPUT_FILE_NAME, --input_file_name INPUT_FILE_NAME
+                        a list of tab-separated input fasta file name
+  -o OUTPUT_FILE_NAME, --output_file_name OUTPUT_FILE_NAME
+                        output pan-genome fasta file name
+  -t THREAD, --thread THREAD
+                        Number of threads
+  -l LENGTH, --length LENGTH
+                        Minimum length of sequence attached to the pan-genome
+```
+
+### **Step2** Pan-genome annotation
+``
+python plasmidhawk_annotation.py [Flags]
+``
+
+
+```
+usage: plasmidhawk_annotation.py [-h] [-i INPUT_FILE_NAME]
+                                 [-r INPUT_PAN_GENOME] [-m INPUT_METADATA]
+                                 [-o OUTPUT_FILE_NAME] [-t THREAD]
+                                 [-d IDENTITY]
+
+optional arguments:
+  -h, --help            show this help message and exit
+  -i INPUT_FILE_NAME, --input_file_name INPUT_FILE_NAME
+                        List of comma-separated input query sequence fasta
+                        file
+  -r INPUT_PAN_GENOME, --input_pan_genome INPUT_PAN_GENOME
+                        input pan-genome fasta file
+  -m INPUT_METADATA, --input_metadata INPUT_METADATA
+                        input lab-plasmid metadata
+  -o OUTPUT_FILE_NAME, --output_file_name OUTPUT_FILE_NAME
+                        output pan-genome lab-of-origin annotation
+  -t THREAD, --thread THREAD
+                        Number of threads
+  -d IDENTITY, --identity IDENTITY
+                        Minimum alignment identity [0,100], default 0
+```
+
 
 ## **Description**
 
