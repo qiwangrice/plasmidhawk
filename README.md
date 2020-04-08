@@ -53,6 +53,10 @@ optional arguments:
                         Minimum alignment identity [0,100], default 0
 ```
 
+### **Step3** Lab-of-origin Prediction
+``
+python plasmidhawk_prediction.py [Flags]
+``
 
 ## **Description**
 
