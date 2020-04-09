@@ -15,10 +15,10 @@ sudo sh setup.sh
 
 ### **Step1** Pan-genome construction
 ``
-python plaster_shell.py [Flags]
+python plaster.py [Flags]
 ``
 ```
-usage: plaster_shell.py [-h] [-i INPUT_FILE_NAME] [-o OUTPUT_FILE_NAME]
+usage: plaster.py [-h] [-i INPUT_FILE_NAME] [-o OUTPUT_FILE_NAME]
                         [-t THREAD] [-l LENGTH]
 
 optional arguments:
