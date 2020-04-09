@@ -61,6 +61,32 @@ optional arguments:
 ``
 python plasmidhawk_prediction.py [Flags]
 ``
+```
+usage: plasmidhawk_prediction.py [-h] [-i INPUT_FILE_NAME]
+                                 [-r INPUT_PAN_GENOME] [-m INPUT_ANNOTATION]
+                                 [-o OUTPUT_FILE_NAME] [-t THREAD]
+                                 [-d IDENTITY]
+                                 [{max,correct}]
+
+positional arguments:
+  {max,correct}         Choose prediction mode (max, correct), default max
+
+optional arguments:
+  -h, --help            show this help message and exit
+  -i INPUT_FILE_NAME, --input_file_name INPUT_FILE_NAME
+                        list of comma-separated input query sequence fasta
+                        file
+  -r INPUT_PAN_GENOME, --input_pan_genome INPUT_PAN_GENOME
+                        input pan-genome fasta file
+  -m INPUT_ANNOTATION, --input_annotation INPUT_ANNOTATION
+                        input pan-genome lab annotation
+  -o OUTPUT_FILE_NAME, --output_file_name OUTPUT_FILE_NAME
+                        output lab-of-origin prediction
+  -t THREAD, --thread THREAD
+                        Number of threads, default 20
+  -d IDENTITY, --identity IDENTITY
+                        Minimum alignment identity [0,100], default 0
+```
 
 ## **Description**
 
