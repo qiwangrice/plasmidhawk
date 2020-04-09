@@ -5,6 +5,11 @@ sequence alignment-based lab-of-origin prediction software
 ## Dependencies
 **Dependencies:** In order to run PlasmidHawk, you will need [Python 3.x](https://www.python.org/download/releases/3.0/)
 
+## **Installation**
+
+``
+sudo sh setup.sh
+``
 
 ## **Usage**
 
