@@ -1,3 +1,5 @@
+![](image/plasmidhawk_logo.png)
+
 # **PlasmidHawk**
 
 sequence alignment-based lab-of-origin prediction software
