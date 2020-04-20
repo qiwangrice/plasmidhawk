@@ -102,24 +102,30 @@ optional arguments:
 
 ## **Paper**
 
-pan_genome_construction_plsater.py: build pan-genome using Plaster
+**PlasmidHawk approach:**
 
-pan_genome_annotation.py: annotate pan-genome with lab information
+plsater.py: build pan-genome using Plaster
 
-pan_genome_alignment.py: align plasmid to synthetic plasmid pan-genome
+plasmidhawk_annotation.py: annotate pan-genomes with lab information
 
-prediction_MAX.py: PlasmidHawk MAX mode
+plasmidhawk_alignment.py: align plasmids to the pan-genome in parallel 
 
-prediction_SCORE.py: PlasmidHawk Score mode
+plasmidhawk_prediction.py: PlasmidHawk prediction (MAX, CORRECT)
+
+experiment/[plasmidhawk_prediction_check.py, plasmidhawk_prediction_lab_check.py]: 
+
+check PlasmidHawk prediction accruacy (MAC/CORRECT)
+
+experiment/plasmidhawk_experiment.py: command lines used to run all the scripts above.  
 
 **CNN approach:**
 
+experiment/ML_data_preprocess.py: pre-process data
 
-ML_data_preprocess.py: pre-process data
+experiment/CNN_trainining.py: training CNN
 
-CNN_trainining.py: training CNN
+experiment/CNN_test.py: testing CNN
 
-CNN_test.py: testing CNN
+**Paper Figure**
 
-
-plot.py : generate PCA, hierarchical clustering plots in the paper 
+experiment/plot.py : generate linear regression, PCA plots etc. in the paper 
