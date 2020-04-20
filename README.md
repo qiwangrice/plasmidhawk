@@ -4,7 +4,8 @@ sequence alignment-based lab-of-origin prediction software
 
 ## Dependencies
 **Dependencies:** In order to run PlasmidHawk, you will need [Python 3.x](https://www.python.org/download/releases/3.0/), GCC compiler (g++ version >= 4.7), 
-and other essential tools for compilation (Install `build-essentials` on Debian or Ubuntu derivatives). You also need to satisfy the requirements to compile the [SWIG script bindings](swig/INSTALL.md).
+and other essential tools for compilation (Install `build-essentials` on Debian or Ubuntu derivatives). 
+You also need to satisfy the requirements to compile the [mummer-4.0.0beta2](https://github.com/mummer4/mummer/releases).
 
 ## **Installation**
 
