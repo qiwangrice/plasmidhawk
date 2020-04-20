@@ -114,7 +114,7 @@ plasmidhawk_prediction.py: PlasmidHawk prediction (MAX, CORRECT)
 
 experiment/[plasmidhawk_prediction_check.py, plasmidhawk_prediction_lab_check.py]: 
 
-check PlasmidHawk prediction accruacy (MAC/CORRECT)
+check PlasmidHawk prediction accruacy [MAC,CORRECT]
 
 experiment/plasmidhawk_experiment.py: command lines used to run all the scripts above.  
 
