@@ -140,7 +140,7 @@ class pan_genome_annotation():
             val = frag_lab_dict[key]
             handle.write(">"+str(key) + "\n")
             for lab_pl in val[:-1]:
-                handle.write(str(lab_pl))
+                handle.write(str(lab_pl) + "; ")
             handle.write(str(val[-1]) + "; ")
             handle.write("\n")
 
