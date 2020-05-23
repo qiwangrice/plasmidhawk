@@ -134,8 +134,6 @@ plsater.py: build pan-genome using Plaster
 
 plasmidhawk_annotation.py: annotate pan-genomes with lab information
 
-plasmidhawk_alignment.py: align plasmids to the pan-genome in parallel 
-
 plasmidhawk_prediction.py: PlasmidHawk prediction (MAX, CORRECT)
 
 experiment/[plasmidhawk_prediction_check.py, plasmidhawk_prediction_lab_check.py]: 
@@ -151,6 +149,8 @@ experiment/ML_data_preprocess.py: pre-process data
 experiment/CNN_trainining.py: training CNN
 
 experiment/CNN_test.py: testing CNN
+
+experiment/plasmidhawk_alignment.py: align plasmids to the pan-genome in parallel 
 
 **Paper Figure**
 
