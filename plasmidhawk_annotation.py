@@ -164,6 +164,7 @@ def main():
                                        ref=options.input_pan_genome, lab_list=options.input_metadata, \
                                        align_identity=options.identity, thread=options.thread, \
                                        output_file=options.output_file_name)
+    #Options: if you are using plasmidhawk_alignment.py, annotation.dnadiff() can be commented out                                  
     annotation.dnadiff()
     pan_genome_pos_list = annotation.pan_genome_frag_position()
     align_frag_dict = annotation.get_align_frag(pan_genome_pos_list)
