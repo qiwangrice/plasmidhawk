@@ -218,7 +218,8 @@ def main():
     p = prediction_function(query_sequence=options.input_file_name, ref=options.input_pan_genome, \
                        annotation=options.input_annotation, align_identity=options.identity, \
                        thread=options.thread, output_file=options.output_file_name)
-    #p.dnadiff()
+    #Options: if you are using plasmidhawk_alignment.py, p.dnadiff can be commented out
+    p.dnadiff()
     ann_dict, pan_genome_pos_list, lab_total_frag = p.read_annotation()
     align_frag_dict = p.get_align_frag(pan_genome_pos_list)
     if options.mode == "correct":
