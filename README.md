@@ -35,6 +35,13 @@ optional arguments:
                         Minimum length of sequence attached to the pan-genome
 ```
 
+Example:
+
+``
+python plaster.py -i ./example/exp_input.txt -o exp_pangenome
+``
+
+
 ### **Step2** Pan-genome annotation
 ``
 python plasmidhawk_annotation.py [Flags]
