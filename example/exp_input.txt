@@ -1,0 +1,1 @@
+exp_train1.fasta	exp_train2.fasta	exp_train3.fasta	exp_train4.fasta	exp_train5.fasta	exp_train6.fasta	
