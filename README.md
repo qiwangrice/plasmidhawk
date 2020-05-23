@@ -115,6 +115,18 @@ optional arguments:
 python plasmidhawk_prediction.py correct -i exp_prediction_input.txt -r exp_pangenome.fasta -m exp_annotation -o exp_prediction
 ``
 
+### **Note** 
+For now, to accelerate the annotation and prediction steps, 
+
+you can use experiment/plasmidhawk_alignment.py script 
+
+to parallelize the alignment procedure. 
+
+To do that, you need to first comment out the dnadiff() step 
+
+in plasmidhawk_annotation.py and plasmidhawk_prediction.py scripts.
+
+You then can run experiment/plasmidhawk_alignment.py 
 
 ## **Description**
 
