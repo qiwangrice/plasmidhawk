@@ -18,12 +18,9 @@ def dnadiff(filename):
         os.system("./mummer-4.0.0beta2/dnadiff -d %s -p %s"%(deltafilter,deltaname))
 
 
-
-
 pool = Pool(30)
 f1 = open(list_filename)
 for line in f1:
     train_list = line.split("\t")
 train_list = list(filter(None, train_list))
-print(train_list[:10])
 pool.map(dnadiff,train_list)
