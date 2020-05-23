@@ -35,10 +35,10 @@ optional arguments:
                         Minimum length of sequence attached to the pan-genome
 ```
 
-Example:
+**Example:**
 
 ``
-python plaster.py -i ./example/exp_input.txt -o exp_pangenome
+python plaster.py -i exp_input.txt -o exp_pangenome
 ``
 
 
@@ -71,6 +71,13 @@ optional arguments:
                         Minimum alignment identity [0,100], default 0
 ```
 
+**Example:**
+
+``
+python plasmidhawk_annotation.py -i exp_input.txt -r exp_pangenome.fasta -m exp_lab_plasmid.txt -o exp_annotation
+``
+
+
 ### **Step3** Lab-of-origin Prediction
 ``
 python plasmidhawk_prediction.py [Flags]
@@ -101,6 +108,13 @@ optional arguments:
   -d IDENTITY, --identity IDENTITY
                         Minimum alignment identity [0,100], default 0
 ```
+
+**Example:**
+
+``
+python plasmidhawk_prediction.py correct -i exp_prediction_input.txt -r exp_pangenome.fasta -m exp_annotation -o exp_prediction
+``
+
 
 ## **Description**
 
@@ -137,3 +151,7 @@ experiment/CNN_test.py: testing CNN
 **Paper Figure**
 
 experiment/plot.py : generate linear regression, PCA plots etc. in the paper 
+
+**Example**
+
+example/ : naive example files; They are provided to test plasmidhawk program
