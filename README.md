@@ -192,9 +192,11 @@ example/ : Naive example files are provided to test plasmidhawk program
 
 example/exp_input.txt: a list of training sequences file names, which are separted by tab ; plaster.py input file
 
-example/exp_lab_plasmid.txt: plasmids and their depositing lab metadata; plasmidhawk_annotation.py input file
+example/exp_lab_plasmid.txt: plasmids and their depositing labs metadata; plasmidhawk_annotation.py input file
 
-example/exp_prerdiction_inpput.txt: a list of testing sequences file names, which are separted by tab; plasmidhawk_prediction.py input file 
+example/exp_prerdiction_input.txt: a list of testing sequences file names, which are separted by tab; plasmidhawk_prediction.py input file 
+
+example/exp_truth.txt: testing plasmids and their depositing labs; plasmidhawk_prediction_[max,supermax,correct]_check.py input file 
 
 example/exp_pred*.fasta: testing sequence fasta file
 
