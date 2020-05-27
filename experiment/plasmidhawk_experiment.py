@@ -25,7 +25,7 @@ def plasmidhawk_prediction():
 def plasmidhawk_prediction_check():
     for i in range(1,6):
         train_file = "plasmidhawk_prediction_lab_%i"%i
-        os.system("python plasmidhawk_prediction_lab_check.py -i %s -r lab_plasmids_geq10.text \
+        os.system("python plasmidhawk_prediction_max_check.py -i %s -r lab_plasmids_geq10.text \
         -o plasmidhawk_prediction_check_lab_%i"%(train_file,i))
     return
 

@@ -77,7 +77,6 @@ optional arguments:
 python plasmidhawk_annotation.py -i exp_input.txt -r exp_pangenome.fasta -m exp_lab_plasmid.txt -o exp_annotation
 ``
 
-
 ### **Step3** Lab-of-origin Prediction
 ``
 python plasmidhawk_prediction.py [Flags]
@@ -119,6 +118,33 @@ optional arguments:
 python plasmidhawk_prediction.py correct -i exp_prediction_input.txt -r exp_pangenome.fasta -m exp_annotation -o exp_prediction
 ``
 
+### **Option** Lab-of-origin Prediction Check
+``
+python plasmidhawk_prediction_[max,supermax,correct]_check.py [Flags]
+``
+
+```
+uusage: plasmidhawk_prediction_supermax_check.py [-h]
+                                                [-i INPUT_PREDICTION_FILE]
+                                                [-r INPUT_GROUND_TRUTH]
+                                                [-o OUTPUT_FILE_NAME]
+
+optional arguments:
+  -h, --help            show this help message and exit
+  -i INPUT_PREDICTION_FILE, --input_prediction_file INPUT_PREDICTION_FILE
+                        input lab-of-origin prediction results file
+  -r INPUT_GROUND_TRUTH, --input_ground_truth INPUT_GROUND_TRUTH
+                        input lab-of-origin metadata
+  -o OUTPUT_FILE_NAME, --output_file_name OUTPUT_FILE_NAME
+                        output lab-of-origin prediction recall rate
+```
+
+**Example:**
+
+``
+python plasmidhawk_annotation.py -i exp_prediction -r exp_truth.txt -o exp_recall
+``
+
 ### **Note** 
 For now, to accelerate the annotation and prediction steps, you can use experiment/plasmidhawk_alignment.py script to parallelize the alignment procedure. 
 To do that, you need to first comment out the dnadiff() step in plasmidhawk_annotation.py and plasmidhawk_prediction.py scripts.
@@ -140,9 +166,11 @@ plasmidhawk_annotation.py: annotate pan-genomes with lab information
 
 plasmidhawk_prediction.py: PlasmidHawk prediction (MAX, SUPERMAX, CORRECT)
 
-experiment/[plasmidhawk_prediction_check.py, plasmidhawk_prediction_lab_check.py]: 
+experiment/plasmidhawk_prediction_[max,supermax,correct]_check.py: 
 
 check PlasmidHawk prediction accruacy [MAX,SUPERMAX,CORRECT]
+
+experiment/plasmidhawk_alignment.py: align plasmids to the pan-genome in parallel
 
 experiment/plasmidhawk_experiment.py: command lines used to run all the scripts above.  
 
@@ -153,8 +181,6 @@ experiment/ML_data_preprocess.py: pre-process data
 experiment/CNN_trainining.py: training CNN
 
 experiment/CNN_test.py: testing CNN
-
-experiment/plasmidhawk_alignment.py: align plasmids to the pan-genome in parallel 
 
 **Paper Figure**
 
