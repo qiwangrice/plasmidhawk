@@ -97,11 +97,11 @@ def prediction_check(prediction_result, lab_of_origin_metadata, output_file):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("-i", "--input_prediction_file", \
-                    help="input lab-of-origian prediction results file")
+                    help="input lab-of-origin prediction results file")
     parser.add_argument("-r", "--input_ground_truth", \
                     help="input lab-of-origin metadata")
     parser.add_argument("-o", "--output_file_name", default="test_plasmidhawk_check", \
-                    help="output lab-of-origin predictionrecall rate")
+                    help="output lab-of-origin prediction recall rate")
     options = parser.parse_args()
     prediction_check(prediction_result=options.input_prediction_file, \
                      lab_of_origin_metadata=options.input_ground_truth, \
