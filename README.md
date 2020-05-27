@@ -186,6 +186,8 @@ experiment/CNN_test.py: testing CNN
 
 experiment/plot.py : generate linear regression, PCA plots etc. in the paper 
 
+experiment/create_nbj_file.py : create jaccard distance matrix to build neighbor joining tree 
+
 **Example**
 
 example/ : Naive example files are provided to test plasmidhawk program
