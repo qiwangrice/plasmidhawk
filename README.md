@@ -87,10 +87,13 @@ usage: plasmidhawk_prediction.py [-h] [-i INPUT_FILE_NAME]
                                  [-r INPUT_PAN_GENOME] [-m INPUT_ANNOTATION]
                                  [-o OUTPUT_FILE_NAME] [-t THREAD]
                                  [-d IDENTITY]
-                                 [{max,correct}]
+                                 [{max,supermax,correct}]
 
 positional arguments:
-  {max,correct}         Choose prediction mode (max, correct), default max
+  {max,supermax,correct}
+                        Choose prediction mode (max, supermax, correct),
+                        default max. supermax is max mode, but output top 50
+                        labs
 
 optional arguments:
   -h, --help            show this help message and exit
@@ -107,6 +110,7 @@ optional arguments:
                         Number of threads, default 20
   -d IDENTITY, --identity IDENTITY
                         Minimum alignment identity [0,100], default 0
+
 ```
 
 **Example:**
@@ -130,15 +134,15 @@ You then can run experiment/plasmidhawk_alignment.py
 
 **PlasmidHawk approach:**
 
-plsater.py: build pan-genome using Plaster
+plaster.py: build pan-genome using Plaster
 
 plasmidhawk_annotation.py: annotate pan-genomes with lab information
 
-plasmidhawk_prediction.py: PlasmidHawk prediction (MAX, CORRECT)
+plasmidhawk_prediction.py: PlasmidHawk prediction (MAX, SUPERMAX, CORRECT)
 
 experiment/[plasmidhawk_prediction_check.py, plasmidhawk_prediction_lab_check.py]: 
 
-check PlasmidHawk prediction accruacy [MAX,CORRECT]
+check PlasmidHawk prediction accruacy [MAX,SUPERMAX,CORRECT]
 
 experiment/plasmidhawk_experiment.py: command lines used to run all the scripts above.  
 
@@ -158,4 +162,14 @@ experiment/plot.py : generate linear regression, PCA plots etc. in the paper
 
 **Example**
 
-example/ : naive example files; They are provided to test plasmidhawk program
+example/ : Naive example files are provided to test plasmidhawk program
+
+example/exp_input.txt: a list of training sequences file names, which are separted by tab ; plaster.py input file
+
+example/exp_lab_plasmid.txt: plasmids and their depositing lab metadata; plasmidhawk_annotation.py input file
+
+example/exp_prerdiction_inpput.txt: a list of testing sequences file names, which are separted by tab; plasmidhawk_prediction.py input file 
+
+example/exp_pred*.fasta: testing sequence fasta file
+
+example/exp_train*.fasta: training sequence fasta file

@@ -1,6 +1,7 @@
 import os
 import argparse
 import math
+from collections import defaultdict
 # prediction
 class prediction_function():
     def __init__(self, query_sequence, ref, annotation, align_identity, thread, output_file):
@@ -117,6 +118,43 @@ class prediction_function():
             prediction_analysis[query] = prediction_alig_frag # dictionary lab:[frag1,frag2]
             score_summary[query] = max_score # integer, number of fragments
         return prediction_summary, score_summary, prediction_analysis
+    
+    def predict_lab_supermax(self, align_frag_dict, ann_dict):
+        prediction_summary = {}
+        score_summary = {}
+        prediction_analysis = {}
+        for query, frag_pos in align_frag_dict.items():
+            prediction = []
+            prediction_alig_frag = {}
+            lab_score = {}
+            for frag in frag_pos:
+                if frag in ann_dict.keys():
+                    labs = ann_dict[frag] # labs: [(lab1, no of pl),(lab2, no of pl),...]
+                    for item in labs:
+                        lab_id = item.split(",")[0][2:-1]
+                        if lab_id in lab_score.keys():
+                            lab_score[lab_id].append(frag)
+                        else:
+                            lab_score[lab_id] = [frag]
+            # lab_score: lab:[alig_frag1,alig_frag2,..,]
+            # labs aligned to most no. of the fragments
+            #sorted_lab_score_list: [lab1,lab2,..,labn] #based on number of aligned fragments
+            sorted_lab_score_list = sorted(lab_score, key=lambda k: len(lab_score[k]), reverse=True)
+            lab_level = defaultdict(list)
+            max_score = max(len(val) for val in lab_score.values())
+            for lab, score in lab_score.items():
+                lab_level[len(score)].append(lab)
+            
+            prediction = {}
+            total_lab = 0 
+            for alig_frag in sorted(lab_level.keys(),reverse=True):
+                total_lab += len(lab_level[alig_frag]) # number of labs in this level
+                if total_lab <=50:
+                    prediction[alig_frag] = lab_level[alig_frag] # no. of aligned fragment: [lab1,lab2,..,]
+            prediction_summary[query] = prediction # list of predicted labs
+            score_summary[query] = max_score # integer, number of fragments
+        return prediction_summary, score_summary
+    
     # lab score mode prediction
     def predict_lab_score(self, align_frag_dict, ann_dict, lab_total_frag):
         prediction_summary = {}
@@ -195,12 +233,26 @@ class prediction_function():
                         #infor[0]: fragment, info[1]: lab number
                         handle.write(str(info[0])+";"+str(info[1])+"\t")
                     handle.write("\n")
+    # write document (lab score prediction )
+    def write_prediction_supermax(self, prediction_summary, score_summary):
+        with open(self.output_name, "w") as handle:
+            for query in sorted(prediction_summary.keys()):
+                lab_level = prediction_summary[query] 
+                # lab_level: {number_aligned_frag: [level1_lab1, level1_lab2],number_aligned_frag2:[level2_lab1,level2_lab2]]
+                handle.write(">"+str(query[0])+"_"+str(query[1]) + \
+                             "_"+str(score_summary[query])+"\n")
+                for num_frag in sorted(lab_level.keys(),reverse = True):
+                    handle.write(str(num_frag) + ":" + "\t")
+                    labs = lab_level[num_frag]
+                    for lab in labs:
+                        handle.write(str(lab) + "\t")
+                    handle.write("\n")
 
 ##########RUN PROGRRAM#########
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", nargs="?", choices=['max', 'correct'], default='max', \
-                        help="Choose prediction mode (max, correct), default max")
+    parser.add_argument("mode", nargs="?", choices=['max', 'supermax', 'correct'], default='max', \
+                        help="Choose prediction mode (max, supermax, correct), default max. supermax is max mode, but output top 50 labs")
     parser.add_argument("-i", "--input_file_name", \
                         help="list of comma-separated input query sequence fasta file")
     parser.add_argument("-r", "--input_pan_genome", \
@@ -218,7 +270,6 @@ def main():
     p = prediction_function(query_sequence=options.input_file_name, ref=options.input_pan_genome, \
                        annotation=options.input_annotation, align_identity=options.identity, \
                        thread=options.thread, output_file=options.output_file_name)
-    #Options: if you are using plasmidhawk_alignment.py, p.dnadiff can be commented out
     p.dnadiff()
     ann_dict, pan_genome_pos_list, lab_total_frag = p.read_annotation()
     align_frag_dict = p.get_align_frag(pan_genome_pos_list)
@@ -229,5 +280,8 @@ def main():
     if options.mode == "max":
         prediction_summary, score_summary, prediction_analysis = p.predict_lab_max(align_frag_dict, ann_dict)
         p.write_prediction_max(prediction_summary, score_summary, prediction_analysis)
+    if options.mode == "supermax":
+        prediction_summary, score_summary = p.predict_lab_supermax(align_frag_dict, ann_dict)
+        p.write_prediction_supermax(prediction_summary, score_summary)
 #
 main()
