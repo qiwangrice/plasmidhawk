@@ -254,7 +254,7 @@ def main():
     parser.add_argument("mode", nargs="?", choices=['max', 'supermax', 'correct'], default='max', \
                         help="Choose prediction mode (max, supermax, correct), default max. supermax is max mode, but output top 50 labs")
     parser.add_argument("-i", "--input_file_name", \
-                        help="list of comma-separated input query sequence fasta file")
+                        help="list of tab-separated input query sequence fasta file")
     parser.add_argument("-r", "--input_pan_genome", \
                         help="input pan-genome fasta file")
     parser.add_argument("-m", "--input_annotation", \

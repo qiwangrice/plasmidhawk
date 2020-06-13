@@ -57,7 +57,7 @@ usage: plasmidhawk_annotation.py [-h] [-i INPUT_FILE_NAME]
 optional arguments:
   -h, --help            show this help message and exit
   -i INPUT_FILE_NAME, --input_file_name INPUT_FILE_NAME
-                        List of comma-separated input query sequence fasta
+                        List of tab-separated input query sequence fasta
                         file
   -r INPUT_PAN_GENOME, --input_pan_genome INPUT_PAN_GENOME
                         input pan-genome fasta file
@@ -97,7 +97,7 @@ positional arguments:
 optional arguments:
   -h, --help            show this help message and exit
   -i INPUT_FILE_NAME, --input_file_name INPUT_FILE_NAME
-                        list of comma-separated input query sequence fasta
+                        list of tab-separated input query sequence fasta
                         file
   -r INPUT_PAN_GENOME, --input_pan_genome INPUT_PAN_GENOME
                         input pan-genome fasta file

@@ -148,7 +148,7 @@ class pan_genome_annotation():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("-i", "--input_file_name", \
-                        help="List of comma-separated input query sequence fasta file")
+                        help="List of tab-separated input query sequence fasta file")
     parser.add_argument("-r", "--input_pan_genome", \
                         help="input pan-genome fasta file")
     parser.add_argument("-m", "--input_metadata", \
