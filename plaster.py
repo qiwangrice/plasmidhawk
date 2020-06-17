@@ -65,7 +65,6 @@ def plaster(filelist, thread, attach_len, output_file_name):
                     string = str(record.seq).upper()
                     #unaligned sequence            
                     if percentage == "0.00":
-                        print("attach the whole sequence")
                         #extract the whole sequence from file 
                         if len(string) > 70:
                             handle.write(string[:70]+"\n")
@@ -74,6 +73,7 @@ def plaster(filelist, thread, attach_len, output_file_name):
                                 handle.write(sub+"\n")
                         else:
                             handle.write(string+"\n")
+                        handle.write("NNNNNNNNNN")
                     elif percentage == "100.00":
                         continue
                     else:
@@ -91,7 +91,7 @@ def plaster(filelist, thread, attach_len, output_file_name):
                                     if strtype in ("BRK", 'GAP'):
                                         # only attach fragments w/ length longer than 50bp
                                         if length > attach_len:
-                                            output_sequence = string[start+1:end]
+                                            output_sequence = string[start-1:end]
                                             if len(output_sequence) > 70:
                                                 handle.write(string[:70]+"\n")
                                                 sub_string_list = [output_sequence[i:i+80] \
@@ -134,7 +134,7 @@ def main():
                         help="output pan-genome fasta file name")
     PARSER.add_argument("-t", "--thread", default=20, \
                         help="Number of threads")
-    PARSER.add_argument("-l", "--length", default=20, \
+    PARSER.add_argument("-l", "--length", default=50, \
                         help="Minimum length of sequence attached to the pan-genome")
     OPTIONS = PARSER.parse_args()
     plaster(filelist=OPTIONS.input_file_name, thread=OPTIONS.thread, \
