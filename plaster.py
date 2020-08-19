@@ -1,144 +1,213 @@
+#!/usr/bin/env python3
+#
 #plaster: build linear-based pan-genome quickly
 #command line version
 import os
+import logging
+import subprocess
+import csv
+import sys
+from pathlib import Path
+import tempfile
 import argparse
+from tqdm import tqdm
 from Bio import SeqIO
+from Bio.Seq import Seq
+from Bio.SeqRecord import SeqRecord
+
+SEQ_DELMITER = "NNNNNNNNNN"
+
+def get_dnadiff_info(dnadiff_report_file: str):
+    with open(dnadiff_report_file) as dnadiff_report:
+        i = 0 
+        for line in dnadiff_report:
+            if i == 11:
+                entry = line.split()
+                alig = entry[2]
+                temp = alig.split('(')
+                percentage = temp[1][:-2]
+                break
+            else:
+                i += 1
+    return alig, percentage
+
+def get_logger(logname, loglevel=logging.INFO):
+    VERBOSITY = loglevel
+    logger = logging.getLogger(logname)
+    logger.setLevel(VERBOSITY)
+    ch = logging.StreamHandler()
+    ch.setLevel(VERBOSITY)
+    formatter = logging.Formatter(
+        '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        "%Y-%m-%d %H:%M:%S")
+    ch.setFormatter(formatter)
+    logger.addHandler(ch)
+    return logger
+
+def run_command(command, logger):
+   logger.debug(command)
+   p = subprocess.Popen(command, shell=True, stdin=None, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+   fstdout,fstderr = p.communicate()
+   rc = p.returncode
+
+   fstdout = fstdout.decode("utf-8")
+   fstderr = fstderr.decode("utf-8")
+   if rc != 0:
+      logger.critical("""The following command failed:
+      >>$ {}
+      
+      STDOUT:
+      {}
+      
+      STDERR:
+      {}""".format(command, fstdout, fstderr))
+    
+   else:
+      logger.debug(fstdout)
+      logger.debug(fstderr)
 
 
-def plaster(filelist, thread, attach_len, output_file_name):
+def plaster(filelist, thread, attach_len, attach_id, output_file_name, template, logger):
     '''
         build pan-genome by input filelist.txt
-        filelist.txt: input_file1 \t ifnput_file2 \t
     '''
-    file1 = open(filelist)
-    for line in file1:
-        train_list = line.split("\t")
-    train_list = list(filter(None, train_list))
-    #sort files based on their sequence length
     train_file = {}
-    for file in train_list:
-        if "fasta" or "fa" in file:
-            record = SeqIO.read("%s"%file, "fasta")
-            train_file[file] = len(str(record.seq))
+    # for file in filelist:
+        # record = SeqIO.read("%s"%file, "fasta")
+        # train_file[file] = len(str(record.seq))
 
     #sort files based on seq len from long to short
-    sorted_train_file = sorted(train_file.items(), key=lambda kv: kv[1], reverse=True)
-    # initial file name
-    init_file = sorted_train_file[0][0]
-    #copy initial file to temporary pan-genome file
-    os.system("scp %s temp_-1.fasta"%init_file)
+    sorted_train_files = sorted(filelist, key=os.path.getsize, reverse=True)
+    if not template:
+        init_file = sorted_train_files[0]
+        pangenome_seq_records = list(SeqIO.parse(init_file, "fasta"))
+        for idx, record in enumerate(pangenome_seq_records):
+            record.id = "frag_" + str(idx)
+    else:
+        init_file = template
+        pangenome_seq_records = list(SeqIO.parse(init_file, "fasta"))
+    frag_idx = len(pangenome_seq_records)
 
-    previous = -1
-
+    for record in pangenome_seq_records:
+        record.seq = record.seq.upper()
     #loop through all the input fasta file
-    for index in range(1, len(sorted_train_file)):
-        #reference file
-        ref = "temp_%i.fasta"%previous
-        filename = sorted_train_file[index][0]
-        print(filename)
-        #check if file exist in the folder
-        if os.path.isfile(filename):
-            os.system("./mummer-4.0.0beta2/nucmer -t %s --maxmatch %s %s -p %s.nucmer" \
-                      %(thread, ref, filename, filename))
-            deltaname = "%s.nucmer.delta"%filename
-            os.system("./mummer-4.0.0beta2/dnadiff -d %s -p %s"%(deltaname, deltaname))
-            if os.path.isfile("%s.report"%deltaname):
-                with open("%s.report"%deltaname) as file2:
-                    i = 0 
-                    for line in file2:
-                        if i == 11:
-                            entry = line.split()
-                            alig = entry[2]
-                            temp = alig.split('(')
-                            percentage = temp[1][:-2]
-                            print("Aligned Bases (Query):", str(alig))
-                            break
-                        else:
-                            i += 1
+    DEBUG_DIR = "debug"
+    with open("{}.tsv".format(output_file_name), 'w') as metadata_handle:
+        metadata_tsv = csv.DictWriter(metadata_handle, fieldnames=["Query seq", "Query start", "Query end", "Frag seq", "Frag start", "Frag end"], delimiter='\t')
+        metadata_tsv.writeheader()
+        with tempfile.TemporaryDirectory() as dirpath:
+            dirpath = DEBUG_DIR
+            temp_pangenome_name = os.path.join(dirpath, output_file_name + ".fasta")
+            for index in tqdm(range(len(sorted_train_files))):
+                #write pangenome file
+                # TODO append to handle instead of rewrite file
+                SeqIO.write(pangenome_seq_records, temp_pangenome_name, "fasta")
+                filename = sorted_train_files[index]
+                logger.debug("Adding {} to pangenome".format(filename))
+                #check if file exist in the folder
+                if not os.path.isfile(filename):
+                    logger.error("{} is not a valid filename!".format(filename))
+                    continue
+                temp_prefix = os.path.join(dirpath, Path(filename).stem)
+                try:
+                    run_command("nucmer -t %s --maxmatch --mincluster %s %s %s -p %s.nucmer" %(thread, attach_len, temp_pangenome_name, filename, temp_prefix), logger)
+                    deltaname = "{}.nucmer.delta".format(temp_prefix)
+                    run_command("dnadiff -d %s -p %s"%(deltaname, deltaname), logger)
+                except subprocess.CalledProcessError as e:
+                    logger.error(e)
+                if not os.path.isfile("%s.report"%deltaname):
+                    logger.error("dnadiff did not produce report file!")
+                    continue
+
+                alig, percentage = get_dnadiff_info("{}.report".format(deltaname))
                 #write new temparory pan-genome file
-                with open("temp_%i.fasta"%index, "w") as handle:
-                    with open("temp_%i.fasta"%previous) as file3:
-                        for line in file3:
-                            handle.write(line.rstrip().upper()+"\n")
-                    handle.write("NNNNNNNNNN")
-                    record = SeqIO.read("%s"%filename, "fasta")
-                    string = str(record.seq).upper()
-                    #unaligned sequence            
-                    if percentage == "0.00":
-                        #extract the whole sequence from file 
-                        if len(string) > 70:
-                            handle.write(string[:70]+"\n")
-                            sub_string_list = [string[i:i+80] for i in range(70, len(string), 80)]
-                            for sub in sub_string_list:
-                                handle.write(sub+"\n")
-                        else:
-                            handle.write(string+"\n")
-                        handle.write("NNNNNNNNNN")
-                    elif percentage == "100.00":
-                        continue
-                    else:
-                        # add part of sequence to the panref sequence 
-                        if os.path.isfile("%s.qdiff"%deltaname):
-                            print("attach the broken sequence")
-                            with open("%s.qdiff"%deltaname) as file4:
-                                for line in file4:
-                                    item = line.split('\t')
-                                    strtype = str(item[1])
-                                    start = int(item[2])
-                                    end = int(item[3])
-                                    length = end - start
-                                    # only attach "BRK" and "GAP" fragments
-                                    if strtype in ("BRK", 'GAP'):
-                                        # only attach fragments w/ length longer than 50bp
-                                        if length > attach_len:
-                                            output_sequence = string[start-1:end]
-                                            if len(output_sequence) > 70:
-                                                handle.write(string[:70]+"\n")
-                                                sub_string_list = [output_sequence[i:i+80] \
-                                                                   for i in range(70, len(output_sequence), 80)]
-                                                for sub in sub_string_list:
-                                                    handle.write(sub+"\n")
-                                            else:
-                                                handle.write(output_sequence+"\n")
-                                            handle.write("NNNNNNNNNN")
-                    if index != (len(sorted_train_file)-1):
-                        os.system("rm temp_%i.fasta"%previous)
-                        os.system("rm %s"%deltaname)
-                        os.system("rm %s.1coords %s.1delta %s.mcoords %s.mdelta %s.qdiff %s.rdiff %s.report %s.snps" \
-                                  %(deltaname, deltaname, deltaname, deltaname, \
-                                    deltaname, deltaname, deltaname, deltaname))
-                    previous = index
+                new_seq_record = SeqIO.read(filename, "fasta")
+                new_seq_record.seq = new_seq_record.seq.upper()
+                new_seq_str = str(new_seq_record.seq)
 
-        else:
-            print("%s not included in the pan-genome"%filename)
+                logger.debug("Align={},\tPercentage={}".format(alig, percentage))
 
-    os.system("scp temp_%i.fasta %s.fasta"%(previous, output_file_name))
-    os.system("rm temp_%i.fasta"%previous)
-    os.system("rm %s.1coords %s.1delta %s.mcoords %s.mdelta %s.qdiff %s.rdiff %s.report %s.snps" \
-              %(deltaname, deltaname, deltaname, deltaname, \
-                deltaname, deltaname, deltaname, deltaname))
+                # record metadata
+                alignments = []
+                with open("{}.1coords".format(deltaname)) as coords:
+                    coords_reader = csv.DictReader(coords, fieldnames=["S1", "E1", "S2", "E2", "LEN1", "LEN2", "%ID", "1?","2?","3?","4?", "Seq1", "Seq2"], delimiter='\t')	
+                    for row in coords_reader:
+                        if int(row["LEN2"]) >= attach_len and float(row["%ID"]) >= attach_id:
+                            alignments.append({
+                                "Query seq": row["Seq2"], "Query start": row["S2"], "Query end": row["E2"], 
+                                "Frag seq":  row["Seq1"], "Frag start":  row["S1"], "Frag end" : row["E1"]})
 
-    if os.path.isfile("temp_-1.fasta"):
-        os.system("rm temp_-1.fasta")
+                if percentage == "0.00":
+                    #extract the whole sequence from file 
+                    alignments.append({
+                                "Query seq": new_seq_record.id, "Query start": 1, "Query end": len(new_seq_str), 
+                                "Frag seq": "frag_{}".format(frag_idx), "Frag start": 1, "Frag end": len(new_seq_str)})
+                    new_seq_record.id = "frag_{}".format(frag_idx)
+                    pangenome_seq_records.append(new_seq_record)
+                    frag_idx += 1
+                else:
+                    # add part of sequence to the panref sequence 
+                    with open("%s.qdiff"%deltaname) as file4:
+                        found_frag = False
+                        for line in file4:
+                            item = line.split('\t')
+                            strtype = str(item[1])
+                            start = int(item[2])
+                            end = int(item[3])
+                            length = end - start
+                            # only attach "BRK" and "GAP" fragments
+                            if strtype in ("BRK", 'GAP'):
+                                # only attach fragments w/ length longer than 50bp
+                                cut_sequence = new_seq_str[start-1:end]
+                                if len(cut_sequence) > attach_len:
+                                    found_frag = True
+                                    cut_record = SeqRecord(
+                                        Seq(cut_sequence), id="frag_{}".format(frag_idx), 
+                                        description="{}_{}-{}".format(new_seq_record.id, start, end))
+                                    pangenome_seq_records.append(cut_record)
+                                    alignments.append({
+                                        "Query seq": new_seq_record.id, "Query start": start, "Query end": end, 
+                                        "Frag seq": "frag_{}".format(frag_idx), "Frag start": 1, "Frag end": len(cut_sequence)})
+                                    frag_idx += 1
 
+                alignments = sorted(alignments, key=lambda align: min(int(align["Query start"]), int(align["Query end"])))
+                metadata_tsv.writerows(alignments)
+
+
+    SeqIO.write(pangenome_seq_records, output_file_name + ".fasta", "fasta")
 
 
 def main():
     '''
         main function
     '''
-    PARSER = argparse.ArgumentParser()
-    PARSER.add_argument("-i", "--input_file_name", \
-                        help="a list of tab-separated input fasta file name")
-    PARSER.add_argument("-o", "--output_file_name", default="output_pan_genome", \
+    parser = argparse.ArgumentParser()
+    parser.add_argument("input_files", metavar='input-files', type=str, nargs='+',
+                        help="a list of input fasta file names. If there is one file, \
+                        it is assumed that this file contains a list of input files separated by a newline")
+    parser.add_argument("--template", default=None,
+                        help="seed genome to use")
+    parser.add_argument("-o", "--output-file-name", default="output_pan_genome", 
                         help="output pan-genome fasta file name")
-    PARSER.add_argument("-t", "--thread", default=20, \
+    parser.add_argument("-t", "--thread", default=1, 
                         help="Number of threads")
-    PARSER.add_argument("-l", "--length", default=50, \
+    parser.add_argument("-l", "--length", default=50, 
                         help="Minimum length of sequence attached to the pan-genome")
-    OPTIONS = PARSER.parse_args()
-    plaster(filelist=OPTIONS.input_file_name, thread=OPTIONS.thread, \
-            attach_len=OPTIONS.length, output_file_name=OPTIONS.output_file_name)
+    parser.add_argument("-i", "--id-cutoff", default=1.00, type=float,
+                        help="Minimum identity to record alignment in metadata")
+    parser.add_argument("-v", "--verbose", action="store_true",
+                        help="Print verbose output")
+    args = parser.parse_args()
+
+    if len(args.input_files) == 1:
+        input_files = parse_input_files(args.input_files[0])
+    else:
+        input_files = args.input_files
+    loglevel = logging.DEBUG if args.verbose else logging.INFO
+    logger = get_logger("Plaster", loglevel=loglevel)
+    plaster(filelist=input_files, thread=args.thread, 
+            attach_len=args.length, attach_id=args.id_cutoff, 
+            output_file_name=args.output_file_name, template=args.template, logger=logger)
 
 
 #run program

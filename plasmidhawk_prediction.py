@@ -1,16 +1,14 @@
 import os
 import argparse
 import math
+import csv
+from pathlib import Path
 from collections import defaultdict
 # prediction
 class prediction_function():
-    def __init__(self, query_sequence, ref, annotation, align_identity, thread, output_file):
+    def __init__(self, query_files, ref, annotation, align_identity, thread, output_file):
         self.annotation = annotation
-        file1 = open(query_sequence)
-        for line in file1:
-            query_list = line.split("\t")
-        query_list = list(filter(None, query_list))
-        self.query = query_list
+        self.query = query_files
         self.ref = ref
         self.identity = align_identity
         self.thread = thread
@@ -18,96 +16,62 @@ class prediction_function():
     #alignment
     def dnadiff(self):
         for filename in self.query:
-            print(filename)
-            os.system("./mummer-4.0.0beta2/nucmer -t %i --maxmatch %s %s -p %s.query" \
-                      %(self.thread, self.ref, filename, filename))
-            deltaname = "%s.query.delta"%filename
-            os.system("./mummer-4.0.0beta2/delta-filter -i %i %s > %s.delta-filter" \
+            temp_prefix = os.path.join("debug", Path(filename).stem)
+            os.system("nucmer -t %i --maxmatch %s %s -p %s.query" \
+                      %(self.thread, self.ref, filename, temp_prefix))
+            deltaname = "%s.query.delta"%temp_prefix
+            os.system("delta-filter -i %i %s > %s.delta-filter" \
                       %(self.identity, deltaname, deltaname))
             deltafilter = "%s.delta-filter"%deltaname
-            os.system("./mummer-4.0.0beta2/dnadiff -d %s -p %s" \
+            os.system("dnadiff -d %s -p %s" \
                       %(deltafilter, deltaname))
     # ann_dict  {(frag1_start_position,frag1_end_position) : [(lab1,no of pl),(lab2,no of pl) ...]}
     # pan_genome_pos_list [(start1,end1),(start2,end2),..,]
     # lab_frag {lab1: no of fragment in pan-genome }
     def read_annotation(self):
-        file2 = open(self.annotation)
-        ann_dict = {}
-        pan_genome_pos_list = []
-        lab_total_frag = {} # only used in score_mode
-        for line in file2:
-            if line[1] == "(":
-                entry = line.split(", ")
-                id = (int(entry[0][2:]), int(entry[1][:-2]))
-                pan_genome_pos_list.append(id)
-                lst = []
-            else:
-                entry = line.rstrip().split("; ")
-                for item in entry:
-                    # item (lab, no of pl)
-                    if item != "":
-                        lst.append(item)
-                        lab_name = item.split(",")[0][2:-1]
-                        if lab_name in lab_total_frag.keys():
-                            lab_total_frag[lab_name] += 1
-                        else:
-                            lab_total_frag[lab_name] = 1
-                ann_dict[id] = lst
-        return ann_dict, pan_genome_pos_list, lab_total_frag
+        with open(self.annotation) as annotation_handle:
+            annotation_reader = csv.DictReader(annotation_handle, delimiter='\t')
+            ann_dict = defaultdict(list)
+            lab_total_frag = defaultdict(int) # only used in score_mode
+            for row in annotation_reader:
+                for frag_name in row:
+                    if frag_name == "Lab name":
+                        continue
+                    ann_dict[frag_name].append((row["Lab name"], int(row[frag_name])))
+                    lab_total_frag[row["Lab name"]] += int(row[frag_name])
+            return ann_dict, lab_total_frag
+
     # get query  sequence aligned pan-genome fragments
     # {(query_file_name,query_plasmid):[frag1,frag2]}
-    def get_align_frag(self, pan_genome_pos_list):
-        name_dict = {"pAAV-minCMV-mCherry":"27970", "pCMV5B-TGFbeta":"11763", "pMJ922":"78312", \
-                "pSYC-181":"31566", "pMJ923":"78313", "pRSF-KpDcr1":"32022"}
+    def get_align_frag(self):
         align_frag_dict = {}
         for filename in self.query:
-            deltaname = "%s.align.delta"%filename
-            #3.a get query sequence alignment positions at pan-genome
-            align_pos = []
-            with open("%s.1coords"%deltaname) as file3:
-                for line in file3:
-                    entry = line.split()
-                    if float(entry[10]) > 0.5:
-                        # make sure start position is smaller than end position
-                        if int(entry[0]) < int(entry[1]):
-                            new_pos = (int(entry[0]), int(entry[1]))
-                        else:
-                            new_pos = (int(entry[1]), int(entry[0]))
-                        align_pos.append(new_pos)
-                    idname = entry[-1]
-            if idname in name_dict.keys():
-                idname = name_dict[idname]
-            #3.b get overlapping fragments in the pan-genome, which align to the query sequence
-            frag_pos = set()
-            for idx1 in align_pos:
-                for idx2 in pan_genome_pos_list:
-                    # aligned plasmids start pos < pan-genome fragment end position &
-                    # aligned plasmids end pos > pan-genome fragment start position
-                    if (idx1[1] >= idx2[0]) and (idx1[0] <= idx2[1]):
-                        frag_pos.add(idx2)
-            # sort the tuples based on the first element
-            aligned_frag_pos = list(frag_pos)
-            aligned_frag_pos.sort()
-            align_frag_dict[(filename, idname)] = aligned_frag_pos
+            temp_prefix = os.path.join("debug", Path(filename).stem)
+            deltaname = "%s.query.delta"%temp_prefix
+            aligned_frags = set()
+            with open("%s.1coords"%deltaname) as coords:
+                coords_reader = csv.DictReader(coords, fieldnames=["S1", "E1", "S2", "E2", "LEN1", "LEN2", "%ID", "1?","2?","3?","4?", "Seq1", "Seq2"], delimiter='\t')
+                for row in coords_reader:
+                    aligned_frags.add(row["Seq1"])
+                query_name = row["Seq2"]
+            align_frag_dict[(filename, query_name)] = aligned_frags
         return align_frag_dict
+
     # max mode prediction
     def predict_lab_max(self, align_frag_dict, ann_dict):
         prediction_summary = {}
         score_summary = {}
         prediction_analysis = {}
-        for query, frag_pos in align_frag_dict.items():
+        for query, frag_ids in align_frag_dict.items():
             prediction = []
             prediction_alig_frag = {}
-            lab_score = {}
-            for frag in frag_pos:
-                if frag in ann_dict.keys():
-                    labs = ann_dict[frag] # labs: [(lab1, no of pl),(lab2, no of pl),...]
-                    for item in labs:
-                        lab_id = item.split(",")[0][2:-1]
-                        if lab_id in lab_score.keys():
-                            lab_score[lab_id].append(frag)
-                        else:
-                            lab_score[lab_id] = [frag]
+            lab_score = defaultdict(list)
+            for frag_id in frag_ids:
+                if frag_id in ann_dict.keys():
+                    labs = ann_dict[frag_id] # labs: [(lab1, no of pl),(lab2, no of pl),...]
+                    for lab_name in labs:
+                        lab_score[lab_name].append(frag_id)
+
             # labs aligned to most no. of the fragments
             max_score = max(len(val) for val in lab_score.values())
             for lab, score in lab_score.items():
@@ -127,15 +91,11 @@ class prediction_function():
             prediction = []
             prediction_alig_frag = {}
             lab_score = {}
-            for frag in frag_pos:
-                if frag in ann_dict.keys():
-                    labs = ann_dict[frag] # labs: [(lab1, no of pl),(lab2, no of pl),...]
-                    for item in labs:
-                        lab_id = item.split(",")[0][2:-1]
-                        if lab_id in lab_score.keys():
-                            lab_score[lab_id].append(frag)
-                        else:
-                            lab_score[lab_id] = [frag]
+            for frag_id in frag_ids:
+                if frag_id in ann_dict.keys():
+                    labs = ann_dict[frag_id] # labs: [(lab1, no of pl),(lab2, no of pl),...]
+                    for lab_name in labs:
+                        lab_score[lab_name].append(frag_id)
             # lab_score: lab:[alig_frag1,alig_frag2,..,]
             # labs aligned to most no. of the fragments
             #sorted_lab_score_list: [lab1,lab2,..,labn] #based on number of aligned fragments
@@ -163,18 +123,11 @@ class prediction_function():
         for query, frag_pos in align_frag_dict.items():
             prediction = []
             lab_score = {} # {lab1: [frag1,frag2...]}
-            for frag in frag_pos:
-                if frag in ann_dict.keys():
-                    #ann_dict  {(frag1_start_position,frag1_end_position) : [(lab1,no of pl),(lab2,no of pl) ...]}
-                    labs = ann_dict[frag] # labs: [(lab1, no of pl),(lab2, no of pl),...]
-                    for item in labs:
-                        lab_id = item.split(",")[0][2:-1]
-                        pl_number = item.split(",")[1][:-1]
-                        print(lab_id, pl_number)
-                        if lab_id in lab_score.keys():
-                            lab_score[lab_id].append(frag)
-                        else:
-                            lab_score[lab_id] = [frag]
+            for frag_id in frag_ids:
+                if frag_id in ann_dict.keys():
+                    labs = ann_dict[frag_id] # labs: [(lab1, no of pl),(lab2, no of pl),...]
+                    for lab_name in labs:
+                        lab_score[lab_name].append(frag_id)
             # labs aligned to most no. of the fragments
             max_score = max(len(val) for val in lab_score.values())
             for lab, score in lab_score.items():
@@ -204,6 +157,7 @@ class prediction_function():
             prediction_analysis[query] = lab_frag_weight # dictionary {lab: {frag1: lab_pl_freq1}}
             score_summary[query] = max_weight # integer, number of fragments
         return prediction_summary, score_summary, prediction_analysis
+
     # write document (max mode)
     def write_prediction_max(self, prediction_summary, score_summary, prediction_analysis):
         with open(self.output_name, "w") as handle:
@@ -213,11 +167,12 @@ class prediction_function():
                 handle.write(">"+str(query[0]) + "_" + str(query[1]) + \
                              "_" + str(score_summary[query])+"\n")
                 for lab in labs:
-                    handle.write(lab+":"+"\t")
+                    handle.write(lab[0]+":"+"\t")
                     frags = lab_analysis[lab] # {frag1: lab_pl_freq1}
                     for fitem in frags:
                         handle.write(str(fitem)+"\t")
                     handle.write("\n")
+
     # write document (lab score prediction )
     def write_prediction_score(self, prediction_summary, score_summary, prediction_analysis):
         with open(self.output_name, "w") as handle:
@@ -233,6 +188,7 @@ class prediction_function():
                         #infor[0]: fragment, info[1]: lab number
                         handle.write(str(info[0])+";"+str(info[1])+"\t")
                     handle.write("\n")
+
     # write document (lab score prediction )
     def write_prediction_supermax(self, prediction_summary, score_summary):
         with open(self.output_name, "w") as handle:
@@ -248,39 +204,61 @@ class prediction_function():
                         handle.write(str(lab) + "\t")
                     handle.write("\n")
 
+
+def parse_input_files(input_file_txt):
+    ret = []
+    with open(input_file_txt) as input_file:
+        for line in input_file:
+            line = line.strip()
+            if len(line) > 0:
+                ret.append(line)
+
+    return ret
+
 ##########RUN PROGRRAM#########
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", nargs="?", choices=['max', 'supermax', 'correct'], default='max', \
+    parser.add_argument("mode", nargs="?", choices=['max', 'supermax', 'correct'], default='max', 
                         help="Choose prediction mode (max, supermax, correct), default max. supermax is max mode, but output top 50 labs")
-    parser.add_argument("-i", "--input_file_name", \
-                        help="list of tab-separated input query sequence fasta file")
-    parser.add_argument("-r", "--input_pan_genome", \
+    parser.add_argument("input_pangenome_fasta", metavar="input-pangenome-fasta", 
                         help="input pan-genome fasta file")
-    parser.add_argument("-m", "--input_annotation", \
-                        help="input pan-genome lab annotation")
-    parser.add_argument("-o", "--output_file_name", \
-                        default="test_plasmidhawk_prediction", \
+    parser.add_argument("input_pangenome_annotated_meta", metavar="input-pangenome-annotated-meta", 
+                        help="Lab ownership metadata file")
+    parser.add_argument("input_files", metavar='input-files', type=str, nargs='+',
+                        help="a list of input fasta file names. If there is one file and it ends with a non-fasta suffix \
+                        it is assumed that this file contains a list of input files separated by a newline")
+    parser.add_argument("-o", "--output", 
+                        default="test_plasmidhawk_prediction.txt", 
                         help="output lab-of-origin prediction")
-    parser.add_argument("-t", "--thread", default=20, \
+    parser.add_argument("-t", "--thread", default=20, 
                         help="Number of threads, default 20")
-    parser.add_argument("-d", "--identity", default=0, \
+    parser.add_argument("-d", "--identity", default=0, 
                         help="Minimum alignment identity [0,100], default 0")
-    options = parser.parse_args()
-    p = prediction_function(query_sequence=options.input_file_name, ref=options.input_pan_genome, \
-                       annotation=options.input_annotation, align_identity=options.identity, \
-                       thread=options.thread, output_file=options.output_file_name)
+    args = parser.parse_args()
+
+    if len(args.input_files) == 1 and not args.input_files[0].endswith(('.fasta', '.fa', '.fna', '.fnn', '.ffn', '.faa')):
+        input_files = parse_input_files(args.input_files[0])
+    else:
+        input_files = args.input_files
+
+    p = prediction_function(
+        input_files, 
+        ref=args.input_pangenome_fasta, 
+        annotation=args.input_pangenome_annotated_meta, 
+        align_identity=args.identity, 
+        thread=args.thread, 
+        output_file=args.output)
+
     p.dnadiff()
-    ann_dict, pan_genome_pos_list, lab_total_frag = p.read_annotation()
-    align_frag_dict = p.get_align_frag(pan_genome_pos_list)
-    if options.mode == "correct":
-        prediction_summary, score_summary, prediction_analysis = \
-        p.predict_lab_score(align_frag_dict, ann_dict, lab_total_frag)
+    ann_dict, lab_total_frag = p.read_annotation()
+    align_frag_dict = p.get_align_frag()
+    if args.mode == "correct":
+        prediction_summary, score_summary, prediction_analysis = p.predict_lab_score(align_frag_dict, ann_dict, lab_total_frag)
         p.write_prediction_score(prediction_summary, score_summary, prediction_analysis)
-    if options.mode == "max":
+    if args.mode == "max":
         prediction_summary, score_summary, prediction_analysis = p.predict_lab_max(align_frag_dict, ann_dict)
         p.write_prediction_max(prediction_summary, score_summary, prediction_analysis)
-    if options.mode == "supermax":
+    if args.mode == "supermax":
         prediction_summary, score_summary = p.predict_lab_supermax(align_frag_dict, ann_dict)
         p.write_prediction_supermax(prediction_summary, score_summary)
 #
