@@ -27,7 +27,10 @@ def annotate(frag_metadata, plasmid_metadata, output_name):
             row = defaultdict(int)
             row.update({"Lab name": lab})
             row.update({frag_name: 0 for frag_name in frags_seen})
-            row.update(Counter([frag_id for frag_id in plasmid_to_frags[plasmid_id] for plasmid_id in plasmid_ids]))
+            plasmids = []
+            for plasmid_id in plasmid_ids:
+                plasmids.extend(plasmid_to_frags[plasmid_id])
+            row.update(Counter(plasmids))
             lab_output_writer.writerow(row)
 
 
