@@ -16,8 +16,6 @@ from Bio import SeqIO
 from Bio.Seq import Seq
 from Bio.SeqRecord import SeqRecord
 
-SEQ_DELMITER = "NNNNNNNNNN"
-
 def get_dnadiff_info(dnadiff_report_file: str):
     with open(dnadiff_report_file) as dnadiff_report:
         i = 0 
@@ -114,11 +112,12 @@ def plaster(filelist, thread, attach_len, attach_id, output_file_name, template,
             try:
                 run_command("nucmer -t %s --maxmatch --mincluster %s %s %s -p %s.nucmer" %(thread, attach_len, temp_pangenome_name, filename, temp_prefix), logger)
                 deltaname = "{}.nucmer.delta".format(temp_prefix)
-                if attach_id >= 0:
+                if attach_id > 0:
                     run_command("delta-filter -i %i %s > %s.delta-filter" %(attach_id, deltaname, deltaname),
                     logger)
-                deltafilter = "%s.delta-filter"%deltaname
-                run_command("dnadiff -d %s -p %s" %(deltafilter, deltaname), logger)
+                    deltaname = "%s.delta-filter"%deltaname
+                run_command("dnadiff -d %s -p %s" %(deltaname, deltaname), logger)
+                run_command("show-coords {} -qT > {}.coords_out".format(deltaname, deltaname), logger)
             except subprocess.CalledProcessError as e:
                 logger.error(e)
             if not os.path.isfile("%s.report"%deltaname):
@@ -135,8 +134,10 @@ def plaster(filelist, thread, attach_len, attach_id, output_file_name, template,
 
             # record metadata
             alignments = []
-            with open("{}.1coords".format(deltaname)) as coords:
-                coords_reader = csv.DictReader(coords, fieldnames=["S1", "E1", "S2", "E2", "LEN1", "LEN2", "%ID", "1?","2?","3?","4?", "Seq1", "Seq2"], delimiter='\t')	
+            with open("{}.coords_out".format(deltaname)) as coords:
+                for i in range(4):
+                    next(coords)
+                coords_reader = csv.DictReader(coords, fieldnames=["S1", "E1", "S2", "E2", "LEN1", "LEN2", "%ID", "Seq1", "Seq2"], delimiter='\t')	
                 aligned_regions = [(len(new_seq_str), len(new_seq_str) + 1)]
                 for row in coords_reader:
                     if float(row["%ID"]) >= attach_id:
@@ -144,12 +145,23 @@ def plaster(filelist, thread, attach_len, attach_id, output_file_name, template,
                             "Query seq": row["Seq2"], "Query start": row["S2"], "Query end": row["E2"], 
                             "Frag seq":  row["Seq1"], "Frag start":  row["S1"], "Frag end" : row["E1"]})
                         aligned_regions.append((min(int(row["S2"]), int(row["E2"])), max(int(row["S2"]), int(row["E2"]))))
+            with open("%s.qdiff"%deltaname) as file4:
+                for line in file4:
+                    item = line.strip().split('\t')
+                    strtype = str(item[1])
+                    start = int(item[2])
+                    end = int(item[3])
+                    length = end - start
+                    if strtype == "DUP":
+                        aligned_regions.append((min(start, end), max(start,end)))
             with open(temp_pangenome_name, 'a') as temp_pangenome_handle:
                 prev_end = 1
+                # print(sorted(aligned_regions))
                 for reg_start, reg_end in sorted(aligned_regions):
                     if reg_start <= prev_end + attach_len:
-                        prev_end = reg_end
+                        prev_end = max(reg_end, prev_end) 
                         continue
+                    # print("Adding {}-{}".format(prev_end, reg_start))
                     cut_record = SeqRecord(
                         Seq(new_seq_str[prev_end:reg_start]), id="frag_{}".format(frag_idx), 
                         description="{}_{}-{}".format(new_seq_record.id, prev_end, reg_start))
@@ -157,7 +169,7 @@ def plaster(filelist, thread, attach_len, attach_id, output_file_name, template,
                                 "Query seq": new_seq_record.id, "Query start": prev_end - 1, "Query end": len(cut_record.seq) - 1, 
                                 "Frag seq": "frag_{}".format(frag_idx), "Frag start": 1, "Frag end": len(cut_record.seq)})
                     SeqIO.write([cut_record], temp_pangenome_handle, "fasta")
-                    prev_end = reg_end
+                    prev_end = max(reg_end, prev_end) 
                     frag_idx += 1
 
             # if percentage == "0.00":
@@ -244,7 +256,7 @@ def main():
                         help="Print verbose output")
     args = parser.parse_args()
 
-    if len(args.input_files) == 1:
+    if len(args.input_files) == 1 and not args.input_files[0].endswith(('.fasta', '.fa', '.fna', '.fnn', '.ffn', '.faa')):
         input_files = parse_input_files(args.input_files[0])
     else:
         input_files = args.input_files
