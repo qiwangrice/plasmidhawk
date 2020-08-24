@@ -62,7 +62,7 @@ def parse_input_files(input_file_txt):
     return ret
 
 
-def plaster(filelist, thread, attach_len, attach_id, output_file_name, template, logger):
+def plaster(filelist, thread, attach_len, attach_id, output_file_name, work_dir, template, logger):
     #sort files based on seq len from long to short. Use file size as proxy for length
     sorted_train_files = sorted(filelist, key=os.path.getsize, reverse=True)
     if not template:
@@ -79,6 +79,9 @@ def plaster(filelist, thread, attach_len, attach_id, output_file_name, template,
         record.seq = record.seq.upper()
     #loop through all the input fasta file
     with open("{}.tsv".format(output_file_name), 'w') as metadata_handle, tempfile.TemporaryDirectory() as dirpath:
+        if work_dir:
+            dirpath = work_dir
+            Path(work_dir).mkdir(parents=True, exist_ok=True)
         temp_pangenome_name = os.path.join(dirpath, output_file_name + ".fasta")
         with open(temp_pangenome_name, 'w') as temp_pangenome_handle:
             SeqIO.write(pangenome_seq_records, temp_pangenome_handle, "fasta")
@@ -171,6 +174,8 @@ def main():
                         help="seed genome to use")
     parser.add_argument("-o", "--output-file-name", default="output_pan_genome",
                         help="output pan-genome fasta and metadata file stem (does not include file extension)")
+    parser.add_argument("-w", "--work-dir", default=None,
+                        help="Directory to save nucmer outputs.")
     parser.add_argument("-p", "--threads", default=1,
                         help="Number of threads")
     parser.add_argument("-l", "--length", default=50,
@@ -187,9 +192,15 @@ def main():
         input_files = args.input_files
     loglevel = logging.DEBUG if args.verbose else logging.INFO
     logger = get_logger("Plaster", loglevel=loglevel)
-    plaster(filelist=input_files, thread=args.thread,
-            attach_len=args.length, attach_id=args.id_cutoff,
-            output_file_name=args.output_file_name, template=args.template, logger=logger)
+    plaster(
+        filelist=input_files, 
+        thread=args.threads,
+        attach_len=args.length, 
+        attach_id=args.id_cutoff,
+        output_file_name=args.output_file_name, 
+        work_dir=args.work_dir,
+        template=args.template, 
+        logger=logger)
 
 
 #run program
