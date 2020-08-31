@@ -171,11 +171,9 @@ def plaster(filelist, thread, attach_len, attach_id, output_file_name, work_dir,
                 metadata_tsv.writerows(alignments)
         
         Path(Path(output_file_name).parent).mkdir(parents=True, exist_ok=True)
+        shutil.copy(temp_metadata_name, output_file_name + ".tsv")
         if not realign:
             shutil.copy(temp_pangenome_name, output_file_name + ".fasta")
-            shutil.copy(temp_metadata_name, output_file_name + ".tsv")
-        else:
-            shutil.copy(temp_metadata_name, output_file_name + "_seeded.tsv")
 
 
 

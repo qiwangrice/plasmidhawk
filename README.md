@@ -9,36 +9,56 @@ sequence alignment-based lab-of-origin prediction software
 ## **Usage**
 
 ### **Step1** Pan-genome construction
-``
-python plaster.py [Flags]
-``
 ```
-usage: plaster.py [-h] [-i INPUT_FILE_NAME] [-o OUTPUT_FILE_NAME]
-                        [-t THREAD] [-l LENGTH]
+usage: plaster [-h] [-r] [-t TEMPLATE] [-o OUTPUT] [-w WORK_DIR] [-p THREADS]
+               [-l LENGTH] [-i ID_CUTOFF] [-v]
+               input-files [input-files ...]
+
+positional arguments:
+  input-files           a list of input fasta file names. If there is one
+                        file, it is assumed that this file contains a list of
+                        input files separated by a newline
 
 optional arguments:
   -h, --help            show this help message and exit
-  -i INPUT_FILE_NAME, --input_file_name INPUT_FILE_NAME
-                        a list of tab-separated input fasta file name
-  -o OUTPUT_FILE_NAME, --output_file_name OUTPUT_FILE_NAME
-                        output pan-genome fasta file name
-  -t THREAD, --thread THREAD
+  -r, --realign         Realign all input genomes to the resulting pangenome
+                        to get a more accurate fragment mapping
+  -t TEMPLATE, --template TEMPLATE
+                        seed genome to use
+  -o OUTPUT, --output OUTPUT
+                        output pan-genome fasta and metadata file stem (does
+                        not include file extension)
+  -w WORK_DIR, --work-dir WORK_DIR
+                        Directory to save nucmer outputs.
+  -p THREADS, --threads THREADS
                         Number of threads
   -l LENGTH, --length LENGTH
                         Minimum length of sequence attached to the pan-genome
+  -i ID_CUTOFF, --id-cutoff ID_CUTOFF
+                        Minimum identity to record alignment in metadata
+  -v, --verbose         Print verbose output
+
 ```
 
 **Example:**
 
-``
-python plaster.py -i exp_input.txt -o exp_pangenome
-``
+The following command will run `plaster` on each file listed in `exp_input.txt` and output two files:
+`exp_pangenome.fasta` and `exp_pangenome.tsv`
+```
+./plaster exp_input.txt -o exp_pangenome -r
+```
+
+Alternatively, if you wish to run plaster on all files in some directory, you can pass in a list of files:
+```
+./plaster path/to/directory/*.fasta -o exp_pangenome -r
+```
+
 
 
 ### **Step2** Pan-genome annotation
-``
+```
 python plasmidhawk_annotation.py [Flags]
-``
+```
 
 
 ```

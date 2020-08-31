@@ -1,11 +1,14 @@
+#!/usr/bin/env python3
+
 import os
 import argparse
 import math
 import csv
 from pathlib import Path
-from collections import defaultdict
+from collections import defaultdict, Counter
 import logging
 import subprocess
+import tempfile
 from tqdm import tqdm
 
 def get_logger(logname, loglevel=logging.INFO):
@@ -43,9 +46,39 @@ def run_command(command, logger):
       logger.debug(fstdout)
       logger.debug(fstderr)
 
+
+def annotate(frag_metadata, plasmid_metadata, output_name):
+    with open(frag_metadata) as frag_handle, open(plasmid_metadata) as plasmid_handle, open(output_name, 'w') as lab_output_handle:
+        frag_reader = csv.DictReader(frag_handle, delimiter='\t')
+        plasmid_reader = csv.reader(plasmid_handle, delimiter='\t')
+        lab_to_plasmids = defaultdict(set)
+        plasmid_to_frags = defaultdict(set)
+        frags_seen = set()
+
+        for row in frag_reader:
+            plasmid_id = row["Query seq"].split('_')[0]
+            plasmid_to_frags[plasmid_id].add(row["Frag seq"])
+            frags_seen.add(row["Frag seq"])
+        
+        for row in plasmid_reader:
+            lab_to_plasmids[row[0]].update({pid for pid in row[1:] if pid.strip() != ""})
+
+        lab_output_writer = csv.DictWriter(lab_output_handle, delimiter='\t', fieldnames=["Lab name"] + sorted(frags_seen, key=lambda x: int(x.split("_")[-1])))
+        lab_output_writer.writeheader()
+        for lab, plasmid_ids in lab_to_plasmids.items():
+            row = defaultdict(int)
+            row.update({"Lab name": lab})
+            row.update({frag_name: 0 for frag_name in frags_seen})
+            plasmids = []
+            for plasmid_id in plasmid_ids:
+                plasmids.extend(plasmid_to_frags[plasmid_id])
+            row.update(Counter(plasmids))
+            lab_output_writer.writerow(row)
+
+
 # prediction
 class prediction_function():
-    def __init__(self, query_files, ref, annotation, align_identity, thread, output_file, logger):
+    def __init__(self, query_files, ref, annotation, align_identity, thread, output_file, work_dir, logger):
         self.annotation = annotation
         self.query = query_files
         self.ref = ref
@@ -53,19 +86,20 @@ class prediction_function():
         self.thread = thread
         self.output_name = output_file
         self.logger = logger
+        self.work_dir = work_dir
         
     #alignment
     def dnadiff(self):
         for filename in tqdm(self.query):
-            temp_prefix = os.path.join("debug", Path(filename).stem)
+            temp_prefix = os.path.join(self.work_dir, Path(filename).stem)
             run_command(
                 "nucmer -t %i --maxmatch --mincluster 50 %s %s -p %s.query" %(self.thread, self.ref, filename, temp_prefix),
                 self.logger)
             deltaname = "%s.query.delta"%temp_prefix
-            run_command("delta-filter -i %i %s > %s.delta-filter" %(self.identity, deltaname, deltaname),
-                self.logger)
-            deltafilter = "%s.delta-filter"%deltaname
-            run_command("dnadiff -d %s -p %s" %(deltafilter, deltaname), self.logger)
+            # run_command("delta-filter -i %i %s > %s.delta-filter" %(self.identity, deltaname, deltaname),
+                # self.logger)
+            # deltafilter = "%s.delta-filter"%deltaname
+            run_command("dnadiff -d %s -p %s" %(deltaname, deltaname), self.logger)
     # ann_dict  {(frag1_start_position,frag1_end_position) : [(lab1,no of pl),(lab2,no of pl) ...]}
     # pan_genome_pos_list [(start1,end1),(start2,end2),..,]
     # lab_frag {lab1: no of fragment in pan-genome }
@@ -87,14 +121,12 @@ class prediction_function():
     def get_align_frag(self):
         align_frag_dict = {}
         for filename in self.query:
-            temp_prefix = os.path.join("debug", Path(filename).stem)
+            temp_prefix = os.path.join(self.work_dir, Path(filename).stem)
             deltaname = "%s.query.delta"%temp_prefix
             aligned_frags = set()
-            print("%s.query.delta"%temp_prefix)
             with open("%s.1coords"%deltaname) as coords:
                 coords_reader = csv.DictReader(coords, fieldnames=["S1", "E1", "S2", "E2", "LEN1", "LEN2", "%ID", "1?","2?","3?","4?", "Seq1", "Seq2"], delimiter='\t')
                 for row in coords_reader:
-                    print(row)
                     aligned_frags.add(row["Seq1"])
                 query_name = row["Seq2"]
             align_frag_dict[(filename, query_name)] = aligned_frags
@@ -137,7 +169,6 @@ class prediction_function():
             prediction = []
             prediction_alig_frag = {}
             lab_score = defaultdict(list)
-            print(frag_ids)
             for frag_id in frag_ids:
                 if frag_id in ann_dict.keys():
                     labs = [l[0] for l in ann_dict[frag_id] if l[1] > 0] # labs: [(lab1, no of pl),(lab2, no of pl),...]
@@ -204,8 +235,11 @@ class prediction_function():
                 lab_weight[pred] = total_lab_score
                 sorted_frag_weight_dict = sorted(frag_weight_dict.items(), key=lambda kv: kv[1])
                 lab_frag_weight[pred] = sorted_frag_weight_dict[:5] # top 5 fragments which least number of labs have
-            sorted_lab_weight = sorted(lab_weight.items(), key=lambda kv: kv[1])
-            max_weight = sorted_lab_weight[0][1]    
+            if len(lab_weight) == 0:
+                max_weight = 0
+            else:
+                sorted_lab_weight = sorted(lab_weight.items(), key=lambda kv: kv[1])
+                max_weight = sorted_lab_weight[0][1]    
             prediction_summary[query] = sorted_lab_weight # list of predicted labs
             prediction_analysis[query] = lab_frag_weight # dictionary {lab: {frag1: lab_pl_freq1}}
             score_summary[query] = max_weight # integer, number of fragments
@@ -236,10 +270,10 @@ class prediction_function():
                              "_"+str(score_summary[query])+"\n")
                 for lab in labs:
                     handle.write(str(lab[0])+":"+"\t"+str(lab[1])+"\t")
-                    frags = lab_analysis[lab[0]]
-                    for info in frags:
-                        #infor[0]: fragment, info[1]: lab number
-                        handle.write(str(info[0])+";"+str(info[1])+"\t")
+                    if lab[0] in lab_analysis:
+                        frags = lab_analysis[lab[0]] 
+                        for info in frags: #infor[0]: fragment, info[1]: lab number
+                            handle.write(str(info[0])+";"+str(info[1])+"\t")
                     handle.write("\n")
 
     # write document (lab score prediction )
@@ -271,53 +305,84 @@ def parse_input_files(input_file_txt):
 ##########RUN PROGRRAM#########
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", nargs="?", choices=['max', 'supermax', 'correct'], default='max', 
+    subparsers = parser.add_subparsers(dest="subparser_name", help='sub-command help')
+
+    annotation_command = subparsers.add_parser("annotate", help="Create annotation file which maps labs to fragments")
+    annotation_command.add_argument("frag_metadata", metavar='frag-metadata', type=str,
+                        help="The TSV metadata generated from plaster")
+    annotation_command.add_argument("plasmid_metadata", metavar='plasmid-metadata', type=str,
+                        help="File containing information on which labs ordered which plasmids")
+    annotation_command.add_argument("-o", "--output", default=None, 
+                        help="output file prefix")
+
+    prediction_command = subparsers.add_parser("predict", help="Predict lab of origin of input sequences")
+    prediction_command.add_argument("mode", nargs="?", choices=['max', 'supermax', 'correct'], default='max', 
                         help="Choose prediction mode (max, supermax, correct), default max. supermax is max mode, but output top 50 labs")
-    parser.add_argument("input_pangenome_fasta", metavar="input-pangenome-fasta", 
+    prediction_command.add_argument("input_pangenome_fasta", metavar="input-pangenome-fasta", 
                         help="input pan-genome fasta file")
-    parser.add_argument("input_pangenome_annotated_meta", metavar="input-pangenome-annotated-meta", 
+    prediction_command.add_argument("input_pangenome_annotated_meta", metavar="input-pangenome-annotated-meta", 
                         help="Lab ownership metadata file")
-    parser.add_argument("input_files", metavar='input-files', type=str, nargs='+',
+    prediction_command.add_argument("input_files", metavar='input-files', type=str, nargs='+',
                         help="a list of input fasta file names. If there is one file and it ends with a non-fasta suffix \
                         it is assumed that this file contains a list of input files separated by a newline")
-    parser.add_argument("-o", "--output", 
+    prediction_command.add_argument("-o", "--output", 
                         default="test_plasmidhawk_prediction.txt", 
                         help="output lab-of-origin prediction")
-    parser.add_argument("-t", "--thread", default=20, type=int,
+    prediction_command.add_argument("-s", "--skip", action="store_true", 
+                        help="Use nucmer results already present in work-dir instead of rerunning")
+    prediction_command.add_argument("-w", "--work-dir", 
+                        default=None, 
+                        help="output lab-of-origin prediction")
+    prediction_command.add_argument("-t", "--thread", default=20, type=int,
                         help="Number of threads, default 20")
-    parser.add_argument("-d", "--identity", default=0, 
+    prediction_command.add_argument("-d", "--identity", default=0, 
                         help="Minimum alignment identity [0,100], default 0")
-    parser.add_argument("-v", "--verbose", action="store_true",
+    prediction_command.add_argument("-v", "--verbose", action="store_true",
                         help="Print verbose output")
     args = parser.parse_args()
 
-    if len(args.input_files) == 1 and not args.input_files[0].endswith(('.fasta', '.fa', '.fna', '.fnn', '.ffn', '.faa')):
-        input_files = parse_input_files(args.input_files[0])
-    else:
-        input_files = args.input_files
+    if args.subparser_name == "annotate":
+        if not args.output:
+            args.output = Path(args.frag_metadata).stem
+        output_name = args.output + "_lab.tsv"
+        annotate(args.frag_metadata, args.plasmid_metadata, output_name)
 
-    loglevel = logging.DEBUG if args.verbose else logging.INFO
-    logger = get_logger("Plasmidhawk", loglevel=loglevel)
-    p = prediction_function(
-        input_files, 
-        ref=args.input_pangenome_fasta, 
-        annotation=args.input_pangenome_annotated_meta, 
-        align_identity=args.identity, 
-        thread=args.thread, 
-        output_file=args.output,
-        logger=logger)
+    elif args.subparser_name == "predict":
+        if len(args.input_files) == 1 and not args.input_files[0].endswith(('.fasta', '.fa', '.fna', '.fnn', '.ffn', '.faa')):
+            input_files = parse_input_files(args.input_files[0])
+        else:
+            input_files = args.input_files
 
-    p.dnadiff()
-    ann_dict, lab_total_frag = p.read_annotation()
-    align_frag_dict = p.get_align_frag()
-    if args.mode == "correct":
-        prediction_summary, score_summary, prediction_analysis = p.predict_lab_score(align_frag_dict, ann_dict, lab_total_frag)
-        p.write_prediction_score(prediction_summary, score_summary, prediction_analysis)
-    if args.mode == "max":
-        prediction_summary, score_summary, prediction_analysis = p.predict_lab_max(align_frag_dict, ann_dict)
-        p.write_prediction_max(prediction_summary, score_summary, prediction_analysis)
-    if args.mode == "supermax":
-        prediction_summary, score_summary = p.predict_lab_supermax(align_frag_dict, ann_dict)
-        p.write_prediction_supermax(prediction_summary, score_summary)
-#
+        with tempfile.TemporaryDirectory() as dirpath:
+            if args.work_dir:
+                dirpath = args.work_dir
+                Path(args.work_dir).mkdir(parents=True, exist_ok=True)
+            loglevel = logging.DEBUG if args.verbose else logging.INFO
+            logger = get_logger("Plasmidhawk", loglevel=loglevel)
+            p = prediction_function(
+                input_files, 
+                ref=args.input_pangenome_fasta, 
+                annotation=args.input_pangenome_annotated_meta, 
+                align_identity=args.identity, 
+                thread=args.thread, 
+                output_file=args.output,
+                work_dir=dirpath,
+                logger=logger)
+            
+            if not args.skip:
+                p.dnadiff()
+            elif args.skip and not args.work_dir:
+                logger.critical("Need to provide work-dir in order to use the --skip flag")
+            ann_dict, lab_total_frag = p.read_annotation()
+            align_frag_dict = p.get_align_frag()
+        if args.mode == "correct":
+            prediction_summary, score_summary, prediction_analysis = p.predict_lab_score(align_frag_dict, ann_dict, lab_total_frag)
+            p.write_prediction_score(prediction_summary, score_summary, prediction_analysis)
+        if args.mode == "max":
+            prediction_summary, score_summary, prediction_analysis = p.predict_lab_max(align_frag_dict, ann_dict)
+            p.write_prediction_max(prediction_summary, score_summary, prediction_analysis)
+        if args.mode == "supermax":
+            prediction_summary, score_summary = p.predict_lab_supermax(align_frag_dict, ann_dict)
+            p.write_prediction_supermax(prediction_summary, score_summary)
+
 main()
