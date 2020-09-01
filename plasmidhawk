@@ -93,13 +93,14 @@ class prediction_function():
         for filename in tqdm(self.query):
             temp_prefix = os.path.join(self.work_dir, Path(filename).stem)
             run_command(
-                "nucmer -t %i --maxmatch --mincluster 50 %s %s -p %s.query" %(self.thread, self.ref, filename, temp_prefix),
+                "nucmer -t %i --maxmatch -l 10 -c 50 %s %s -p %s.query" %(self.thread, self.ref, filename, temp_prefix),
                 self.logger)
             deltaname = "%s.query.delta"%temp_prefix
             # run_command("delta-filter -i %i %s > %s.delta-filter" %(self.identity, deltaname, deltaname),
                 # self.logger)
             # deltafilter = "%s.delta-filter"%deltaname
             run_command("dnadiff -d %s -p %s" %(deltaname, deltaname), self.logger)
+
     # ann_dict  {(frag1_start_position,frag1_end_position) : [(lab1,no of pl),(lab2,no of pl) ...]}
     # pan_genome_pos_list [(start1,end1),(start2,end2),..,]
     # lab_frag {lab1: no of fragment in pan-genome }
@@ -215,7 +216,7 @@ class prediction_function():
             else:
                 max_score = max(len(val) for val in lab_score.values())
             for lab, score in lab_score.items():
-                if len(score) == max_score:
+                if len(score) >= max_score:
                     prediction.append(lab)
             lab_weight = {}
             lab_frag_weight = {}
@@ -234,7 +235,7 @@ class prediction_function():
                     total_lab_score += weight
                 lab_weight[pred] = total_lab_score
                 sorted_frag_weight_dict = sorted(frag_weight_dict.items(), key=lambda kv: kv[1])
-                lab_frag_weight[pred] = sorted_frag_weight_dict[:5] # top 5 fragments which least number of labs have
+                lab_frag_weight[pred] = sorted_frag_weight_dict#[:5] # top 5 fragments which least number of labs have
             if len(lab_weight) == 0:
                 max_weight = 0
             else:
