@@ -5,11 +5,14 @@ import argparse
 import math
 import csv
 from pathlib import Path
+from functools import partial
 from collections import defaultdict, Counter
 import logging
 import subprocess
 import tempfile
+from multiprocessing.pool import ThreadPool, Pool
 from tqdm import tqdm
+from Bio import SeqIO
 
 def get_logger(logname, loglevel=logging.INFO):
     VERBOSITY = loglevel
@@ -48,10 +51,11 @@ def run_command(command, logger):
 
 
 def annotate(frag_metadata, plasmid_metadata, output_name):
-    with open(frag_metadata) as frag_handle, open(plasmid_metadata) as plasmid_handle, open(output_name, 'w') as lab_output_handle:
+    with open(frag_metadata) as frag_handle, open(plasmid_metadata) as plasmid_handle, open(output_name + "_lab.tsv", 'w') as lab_output_handle, open(output_name + "_plasmid.tsv", 'w') as plasmid_output_handle:
         frag_reader = csv.DictReader(frag_handle, delimiter='\t')
         plasmid_reader = csv.reader(plasmid_handle, delimiter='\t')
         lab_to_plasmids = defaultdict(set)
+        plasmid_to_lab = {}
         plasmid_to_frags = defaultdict(set)
         frags_seen = set()
 
@@ -72,9 +76,25 @@ def annotate(frag_metadata, plasmid_metadata, output_name):
             plasmids = []
             for plasmid_id in plasmid_ids:
                 plasmids.extend(plasmid_to_frags[plasmid_id])
+                plasmid_to_lab[plasmid_id] = lab
             row.update(Counter(plasmids))
             lab_output_writer.writerow(row)
 
+        # plasmid_output_writer = csv.DictWriter(plasmid_output_handle, delimiter='\t', fieldnames=["Plasmid", "Lab name"] + sorted(frags_seen, key=lambda x: int(x.split("_")[-1])))
+        # plasmid_output_writer.writeheader()
+        plasmid_output_writer = csv.writer(plasmid_output_handle, delimiter='\t')
+        for plasmid_id, frags in tqdm(plasmid_to_frags.items()):
+            row = [plasmid_id] + [plasmid_to_lab[plasmid_id]] + sorted(list(frags), key=lambda x: int(x.split("_")[-1]))
+            plasmid_output_writer.writerow(row)
+
+def run_nucmer(filename, ref, work_dir, logger):
+    temp_prefix = os.path.join(work_dir, Path(filename).stem)
+    run_command(
+        "nucmer -t 1 --maxmatch -l 10 -c 50 %s %s -p %s.query" % (ref, filename, temp_prefix),
+        logger)
+    deltaname = "%s.query.delta"%temp_prefix
+    run_command("dnadiff -d %s -p %s" %(deltaname, deltaname), logger)
+    run_command("show-coords %s -qT > %s.coords_out" %(deltaname, deltaname), logger)
 
 # prediction
 class prediction_function():
@@ -90,16 +110,14 @@ class prediction_function():
         
     #alignment
     def dnadiff(self):
+        with Pool(self.thread//6) as pool:
+            list(tqdm(pool.imap(partial(run_nucmer, ref=self.ref, work_dir=self.work_dir, logger=self.logger), self.query), total=len(self.query)))
+            
+    def onlydiff(self):
         for filename in tqdm(self.query):
             temp_prefix = os.path.join(self.work_dir, Path(filename).stem)
-            run_command(
-                "nucmer -t %i --maxmatch -l 10 -c 50 %s %s -p %s.query" %(self.thread, self.ref, filename, temp_prefix),
-                self.logger)
             deltaname = "%s.query.delta"%temp_prefix
-            # run_command("delta-filter -i %i %s > %s.delta-filter" %(self.identity, deltaname, deltaname),
-                # self.logger)
-            # deltafilter = "%s.delta-filter"%deltaname
-            run_command("dnadiff -d %s -p %s" %(deltaname, deltaname), self.logger)
+            run_command("show-coords %s -qT > %s.coords_out" %(deltaname, deltaname), self.logger)
 
     # ann_dict  {(frag1_start_position,frag1_end_position) : [(lab1,no of pl),(lab2,no of pl) ...]}
     # pan_genome_pos_list [(start1,end1),(start2,end2),..,]
@@ -117,18 +135,35 @@ class prediction_function():
                     lab_total_frag[row["Lab name"]] += int(row[frag_name])
             return ann_dict, lab_total_frag
 
+    # Map labs to fragments
+    def get_lab_frags(self):
+        with open(self.annotation) as annotation_handle:
+            annotation_reader = csv.DictReader(annotation_handle, delimiter='\t')
+            lab_dict = defaultdict(set)
+            for row in annotation_reader:
+                lab_dict[row["Lab name"]] |= {frag_id for frag_id in row if ("frag" in frag_id and row[frag_id] != '0')}
+        return lab_dict
+
+
     # get query  sequence aligned pan-genome fragments
     # {(query_file_name,query_plasmid):[frag1,frag2]}
     def get_align_frag(self):
         align_frag_dict = {}
+        records = {record.id:record for record in SeqIO.parse(self.ref, "fasta")}
         for filename in self.query:
             temp_prefix = os.path.join(self.work_dir, Path(filename).stem)
             deltaname = "%s.query.delta"%temp_prefix
             aligned_frags = set()
-            with open("%s.1coords"%deltaname) as coords:
+            with open("%s.mcoords"%deltaname) as coords:
                 coords_reader = csv.DictReader(coords, fieldnames=["S1", "E1", "S2", "E2", "LEN1", "LEN2", "%ID", "1?","2?","3?","4?", "Seq1", "Seq2"], delimiter='\t')
+            # with open("{}.coords_out".format(deltaname)) as coords:
+                # for i in range(4):
+                    # next(coords)
+                # coords_reader = csv.DictReader(coords, fieldnames=["S1", "E1", "S2", "E2", "LEN1", "LEN2", "%ID", "Seq1", "Seq2"], delimiter='\t')
                 for row in coords_reader:
-                    aligned_frags.add(row["Seq1"])
+                    frag = row["Seq1"]
+                    if float(row["LEN1"]) >= len(records[frag]) * .5:
+                        aligned_frags.add(frag)
                 query_name = row["Seq2"]
             align_frag_dict[(filename, query_name)] = aligned_frags
         return align_frag_dict
@@ -186,6 +221,7 @@ class prediction_function():
                 max_score = max(len(val) for val in lab_score.values())
             for lab, score in lab_score.items():
                 lab_level[len(score)].append(lab)
+                prediction_alig_frag[lab] = score
             
             prediction = {}
             total_lab = 0 
@@ -194,9 +230,10 @@ class prediction_function():
                 if total_lab <=50:
                     prediction[alig_frag] = lab_level[alig_frag] # no. of aligned fragment: [lab1,lab2,..,]
             prediction_summary[query] = prediction # list of predicted labs
+            prediction_analysis[query] = prediction_alig_frag # dictionary lab:[frag1,frag2]
             score_summary[query] = max_score # integer, number of fragments
-        return prediction_summary, score_summary
-    
+        return prediction_summary, score_summary, prediction_analysis
+
     # lab score mode prediction
     def predict_lab_score(self, align_frag_dict, ann_dict, lab_total_frag):
         prediction_summary = {}
@@ -278,10 +315,11 @@ class prediction_function():
                     handle.write("\n")
 
     # write document (lab score prediction )
-    def write_prediction_supermax(self, prediction_summary, score_summary):
+    def write_prediction_supermax(self, prediction_summary, score_summary, prediction_analysis):
         with open(self.output_name, "w") as handle:
             for query in sorted(prediction_summary.keys()):
                 lab_level = prediction_summary[query] 
+                lab_analysis = prediction_analysis[query] # {lab: [(frag1, lab_pl_freq1)]}
                 # lab_level: {number_aligned_frag: [level1_lab1, level1_lab2],number_aligned_frag2:[level2_lab1,level2_lab2]]
                 handle.write(">"+str(query[0])+"_"+str(query[1]) + \
                              "_"+str(score_summary[query])+"\n")
@@ -290,6 +328,8 @@ class prediction_function():
                     labs = lab_level[num_frag]
                     for lab in labs:
                         handle.write(str(lab) + "\t")
+                        if lab in lab_analysis:
+                            frags = lab_analysis[lab] 
                     handle.write("\n")
 
 
@@ -345,7 +385,7 @@ def main():
     if args.subparser_name == "annotate":
         if not args.output:
             args.output = Path(args.frag_metadata).stem
-        output_name = args.output + "_lab.tsv"
+        output_name = args.output
         annotate(args.frag_metadata, args.plasmid_metadata, output_name)
 
     elif args.subparser_name == "predict":
@@ -374,6 +414,7 @@ def main():
                 p.dnadiff()
             elif args.skip and not args.work_dir:
                 logger.critical("Need to provide work-dir in order to use the --skip flag")
+            # p.onlydiff()
             ann_dict, lab_total_frag = p.read_annotation()
             align_frag_dict = p.get_align_frag()
         if args.mode == "correct":
@@ -383,7 +424,7 @@ def main():
             prediction_summary, score_summary, prediction_analysis = p.predict_lab_max(align_frag_dict, ann_dict)
             p.write_prediction_max(prediction_summary, score_summary, prediction_analysis)
         if args.mode == "supermax":
-            prediction_summary, score_summary = p.predict_lab_supermax(align_frag_dict, ann_dict)
-            p.write_prediction_supermax(prediction_summary, score_summary)
+            prediction_summary, score_summary, prediction_analysis = p.predict_lab_supermax(align_frag_dict, ann_dict)
+            p.write_prediction_supermax(prediction_summary, score_summary, prediction_analysis)
 
 main()
