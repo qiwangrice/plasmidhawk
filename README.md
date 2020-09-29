@@ -45,12 +45,12 @@ optional arguments:
 The following command will run `plaster` on each file listed in `example/exp_input.txt` and output two files:
 `example/exp_pangenome.fasta` and `example/exp_pangenome.tsv`
 ```
-./plaster example/exp_input.txt -o example/exp_pangenome -r
+plaster example/exp_input.txt -o example/exp_pangenome -r
 ```
 
 Alternatively, if you wish to run plaster on all files in some directory, you can pass in a list of files:
 ```
-./plaster example/exp_train*.fasta -o exp_pangenome -r
+plaster example/exp_train*.fasta -o exp_pangenome -r
 ```
 
 
