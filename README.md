@@ -3,7 +3,7 @@
 sequence alignment-based lab-of-origin prediction software
 
 ## Dependencies
-**Dependencies:** In order to run PlasmidHawk, you will need [Python 3.x](https://www.python.org/download/releases/3.0/), [biopython](https://biopython.org/) and [mummer-4.0.0beta2](https://github.com/mummer4/mummer/releases).
+**Dependencies:** In order to run PlasmidHawk, you will need [Python 3.x](https://www.python.org/download/releases/3.0/), [biopython](https://biopython.org/), [plaster](https://anaconda.org/bioconda/pan-plaster) and [mummer-4.0.0beta2](https://github.com/mummer4/mummer/releases). Note that all of these are available through [bioconda](https://bioconda.github.io/)
 
 
 ## **Usage**
@@ -42,126 +42,100 @@ optional arguments:
 
 **Example:**
 
-The following command will run `plaster` on each file listed in `exp_input.txt` and output two files:
-`exp_pangenome.fasta` and `exp_pangenome.tsv`
+The following command will run `plaster` on each file listed in `example/exp_input.txt` and output two files:
+`example/exp_pangenome.fasta` and `example/exp_pangenome.tsv`
 ```
-./plaster exp_input.txt -o exp_pangenome -r
+./plaster example/exp_input.txt -o example/exp_pangenome -r
 ```
 
 Alternatively, if you wish to run plaster on all files in some directory, you can pass in a list of files:
 ```
-./plaster path/to/directory/*.fasta -o exp_pangenome -r
+./plaster example/exp_train*.fasta -o exp_pangenome -r
 ```
 
 
 
 ### **Step2** Pan-genome annotation
+
+Next we will want to annotate each fragment with its known lab(s) of origin. The following command will output a file with the `_lab.tsv` suffix that contains a mapping from each lab to all of the fragments.
+
 ```
-python plasmidhawk_annotation.py [Flags]
+./plasmidhawk annotation [Flags]
 ```
 
 
 ```
-usage: plasmidhawk_annotation.py [-h] [-i INPUT_FILE_NAME]
-                                 [-r INPUT_PAN_GENOME] [-m INPUT_METADATA]
-                                 [-o OUTPUT_FILE_NAME] [-t THREAD]
-                                 [-d IDENTITY]
+./plasmidhawk annotate -h
+usage: plasmidhawk annotate [-h] [-o OUTPUT] frag-metadata plasmid-metadata
+
+positional arguments:
+  frag-metadata         The TSV metadata generated from plaster
+  plasmid-metadata      File containing information on which labs ordered
+                        which plasmids
 
 optional arguments:
   -h, --help            show this help message and exit
-  -i INPUT_FILE_NAME, --input_file_name INPUT_FILE_NAME
-                        List of tab-separated input query sequence fasta
-                        file
-  -r INPUT_PAN_GENOME, --input_pan_genome INPUT_PAN_GENOME
-                        input pan-genome fasta file
-  -m INPUT_METADATA, --input_metadata INPUT_METADATA
-                        input lab-plasmid metadata
-  -o OUTPUT_FILE_NAME, --output_file_name OUTPUT_FILE_NAME
-                        output pan-genome lab-of-origin annotation
-  -t THREAD, --thread THREAD
-                        Number of threads
-  -d IDENTITY, --identity IDENTITY
-                        Minimum alignment identity [0,100], default 0
+  -o OUTPUT, --output OUTPUT
+                        output file prefix
+
 ```
 
 **Example:**
 
 ``
-python plasmidhawk_annotation.py -i exp_input.txt -r exp_pangenome.fasta -m exp_lab_plasmid.txt -o exp_annotation
+./plasmidhawk annotate example/exp_pangenome.tsv example/exp_lab_plasmid.txt
 ``
 
 ### **Step3** Lab-of-origin Prediction
-``
-python plasmidhawk_prediction.py [Flags]
-``
+
+We can now run the prediction mode of `plasmidhawk` and predict the source lab of input plasmids. 
 ```
-usage: plasmidhawk_prediction.py [-h] [-i INPUT_FILE_NAME]
-                                 [-r INPUT_PAN_GENOME] [-m INPUT_ANNOTATION]
-                                 [-o OUTPUT_FILE_NAME] [-t THREAD]
-                                 [-d IDENTITY]
-                                 [{max,supermax,correct}]
+./plasmidhawk predict [Flags]
+```
+
+```
+./plasmidhawk predict -h
+usage: plasmidhawk predict [-h] [-o OUTPUT] [-s] [-w WORK_DIR] [-t THREAD]
+                           [-d IDENTITY] [-v]
+                           [{max,supermax,correct}] input-pangenome-fasta
+                           input-pangenome-annotated-meta input-files
+                           [input-files ...]
 
 positional arguments:
   {max,supermax,correct}
                         Choose prediction mode (max, supermax, correct),
                         default max. supermax is max mode, but output top 50
                         labs
+  input-pangenome-fasta
+                        input pan-genome fasta file
+  input-pangenome-annotated-meta
+                        Lab ownership metadata file
+  input-files           a list of input fasta file names. If there is one file
+                        and it ends with a non-fasta suffix it is assumed that
+                        this file contains a list of input files separated by
+                        a newline
 
 optional arguments:
   -h, --help            show this help message and exit
-  -i INPUT_FILE_NAME, --input_file_name INPUT_FILE_NAME
-                        list of tab-separated input query sequence fasta
-                        file
-  -r INPUT_PAN_GENOME, --input_pan_genome INPUT_PAN_GENOME
-                        input pan-genome fasta file
-  -m INPUT_ANNOTATION, --input_annotation INPUT_ANNOTATION
-                        input pan-genome lab annotation
-  -o OUTPUT_FILE_NAME, --output_file_name OUTPUT_FILE_NAME
+  -o OUTPUT, --output OUTPUT
+                        output lab-of-origin prediction
+  -s, --skip            Use nucmer results already present in work-dir instead
+                        of rerunning
+  -w WORK_DIR, --work-dir WORK_DIR
                         output lab-of-origin prediction
   -t THREAD, --thread THREAD
                         Number of threads, default 20
   -d IDENTITY, --identity IDENTITY
                         Minimum alignment identity [0,100], default 0
+  -v, --verbose         Print verbose output
 
 ```
 
 **Example:**
 
-``
-python plasmidhawk_prediction.py correct -i exp_prediction_input.txt -r exp_pangenome.fasta -m exp_annotation -o exp_prediction
-``
-
-### **Option** Lab-of-origin Prediction Check
-``
-python plasmidhawk_prediction_[max,supermax,correct]_check.py [Flags]
-``
-
 ```
-uusage: plasmidhawk_prediction_supermax_check.py [-h]
-                                                [-i INPUT_PREDICTION_FILE]
-                                                [-r INPUT_GROUND_TRUTH]
-                                                [-o OUTPUT_FILE_NAME]
-
-optional arguments:
-  -h, --help            show this help message and exit
-  -i INPUT_PREDICTION_FILE, --input_prediction_file INPUT_PREDICTION_FILE
-                        input lab-of-origin prediction results file
-  -r INPUT_GROUND_TRUTH, --input_ground_truth INPUT_GROUND_TRUTH
-                        input lab-of-origin metadata
-  -o OUTPUT_FILE_NAME, --output_file_name OUTPUT_FILE_NAME
-                        output lab-of-origin prediction recall rate
+./plasmidhawk predict correct example/exp_pangenome.fasta example/exp_pangenome_lab.tsv example/exp_pred*.fasta -o example/correct_results.txt
 ```
-
-**Example:**
-
-``
-python plasmidhawk_annotation.py -i exp_prediction -r exp_truth.txt -o exp_recall
-``
-
-### **Note** 
-For now, to accelerate the annotation and prediction steps, you can use experiment/plasmidhawk_alignment.py script to parallelize the alignment procedure. 
-To do that, you need to first comment out the dnadiff() step in plasmidhawk_annotation.py and plasmidhawk_prediction.py scripts.
-You then can run experiment/plasmidhawk_alignment.py 
 
 ## **Description**
 
