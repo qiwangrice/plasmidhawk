@@ -384,7 +384,7 @@ def main():
 
     if args.subparser_name == "annotate":
         if not args.output:
-            args.output = Path(args.frag_metadata).stem
+            args.output = str(Path(args.frag_metadata).with_suffix(''))
         output_name = args.output
         annotate(args.frag_metadata, args.plasmid_metadata, output_name)
 
