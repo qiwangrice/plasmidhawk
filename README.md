@@ -60,7 +60,7 @@ plaster example/exp_train*.fasta -o exp_pangenome -r
 Next we will want to annotate each fragment with its known lab(s) of origin. The following command will output a file with the `_lab.tsv` suffix that contains a mapping from each lab to all of the fragments.
 
 ```
-./plasmidhawk annotation [Flags]
+./plasmidhawk annotate [Flags]
 ```
 
 
