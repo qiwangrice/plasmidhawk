@@ -9,3 +9,5 @@ b) set?_correct_pvalue_results_metrics.txt
 3rd column: number of labs predicted by PlasmidHawk MAX mode
 4th column: Predicted labs
 5th - column: Predicted labs: aligned fragment;number of labs annotated with the fragment
+
+The last eight lines represent the accuracy of PlasmidHawk lab-of-origin prediction at different thresholds. 
