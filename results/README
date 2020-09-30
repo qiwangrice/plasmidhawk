@@ -1,0 +1,11 @@
+1) benchmarking_results folder
+a) CNN_prediction_?.txt
+The first six lines represent the accuracy of CNN lab-of-origin prediction at different thresholds. 
+The format of following lines:
+lab name (total number of testing plasmids correctly predicted): plasmid id (predicted rank)
+b) set?_correct_pvalue_results_metrics.txt
+1st column: plasmid id
+2nd column: source lab
+3rd column: number of labs predicted by PlasmidHawk MAX mode
+4th column: Predicted labs
+5th - column: Predicted labs: aligned fragment;number of labs annotated with the fragment
