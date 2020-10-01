@@ -132,7 +132,8 @@ class prediction_function():
                     if frag_name == "Lab name" or int(row[frag_name]) == 0:
                         continue
                     ann_dict[frag_name].append((row["Lab name"], int(row[frag_name])))
-                    lab_total_frag[row["Lab name"]] += int(row[frag_name])
+                    if row[frag_name] != 0:
+                        lab_total_frag[row["Lab name"]] += 1
             return ann_dict, lab_total_frag
 
     # Map labs to fragments
