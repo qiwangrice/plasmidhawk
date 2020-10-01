@@ -50,7 +50,7 @@ plaster example/exp_input.txt -o example/exp_pangenome -r
 
 Alternatively, if you wish to run plaster on all files in some directory, you can pass in a list of files:
 ```
-plaster example/exp_train*.fasta -o exp_pangenome -r
+plaster example/exp_train*.fasta -o example/exp_pangenome -r
 ```
 
 
