@@ -1,6 +1,6 @@
 # **PlasmidHawk**
 
-sequence alignment-based lab-of-origin prediction software
+Sequence alignment-based lab-of-origin prediction software. Scripts and results for the [publication](https://www.biorxiv.org/content/10.1101/2020.05.22.110270v1) are in the [data/ branch](https://gitlab.com/treangenlab/plasmidhawk/-/tree/data).
 
 ## Dependencies
 **Dependencies:** In order to run PlasmidHawk, you will need [Python 3.x](https://www.python.org/download/releases/3.0/), [biopython](https://biopython.org/), [plaster](https://anaconda.org/bioconda/pan-plaster), `tqdm` and [mummer-4.0.0beta2](https://github.com/mummer4/mummer/releases). Note that if installing through `conda`, you are only required to install `plaster` as the rest of the dependencies will ship with it as well.
