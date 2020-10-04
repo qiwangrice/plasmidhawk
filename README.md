@@ -190,13 +190,14 @@ results/pCI_YFP:
 3) pCI_YFP_supermax_prediction: PlasmidHawk MAX mode prediction (top 50 labs)
 4) SEP19_pCI_YFP_correct_prediction: PlasmidHawk CORRECT mode prediction 
 
-results/lab_host_type.txt: lab vector host types
-results/col_ssupport_tree_name_inst.newick: lab-relatedness tree
-results/lab_jaccard_distance.txt: lab jaccard distances
-results/neighbot_jd_895lab_score.txt: 
+Other files in results folder:
+1) lab_host_type.txt: lab vector host types
+2) col_ssupport_tree_name_inst.newick: lab-relatedness tree
+3) lab_jaccard_distance.txt: lab jaccard distances
+4) neighbot_jd_895lab_score.txt: 
 lab name ; averaged lab jaccard distance; averaged lab score
-results/within_lab_research_diversity.txt: within-lab research diversity score
-results/normalized_within_lab_research_diversity.txt: normalized within-lab research diversity score
+5) within_lab_research_diversity.txt: within-lab research diversity score
+6) normalized_within_lab_research_diversity.txt: normalized within-lab research diversity score
 
 **Example**
 
