@@ -147,19 +147,14 @@ optional arguments:
 
 **PlasmidHawk approach:**
 
-plaster.py: build pan-genome using Plaster
+plasmidhawk: plasmidhawk software
 
-plasmidhawk_annotation.py: annotate pan-genomes with lab information
+plasmidhawk_pvalue: plasmidhawk software with p-value calculation
 
-plasmidhawk_prediction.py: PlasmidHawk prediction (MAX, SUPERMAX, CORRECT)
-
-experiment/plasmidhawk_prediction_[max,supermax,correct]_check.py: 
-
-check PlasmidHawk prediction accruacy [MAX,SUPERMAX,CORRECT]
-
-experiment/plasmidhawk_alignment.py: align plasmids to the pan-genome in parallel
-
-experiment/plasmidhawk_experiment.py: command lines used to run all the scripts above.  
+experiment/plasmidhawk_prediction_metric.py: benchmarking plasmidhawk MAX mode prediction results 
+(input file: set?_supermax_results)
+experiment/plasmidhawk_prediction_metric_correct.py: benchmarking plasmidhawk CORRECT mode prediction results 
+(input file: set?_correct_results)
 
 **CNN approach:**
 
@@ -171,9 +166,36 @@ experiment/CNN_test.py: testing CNN
 
 **Paper Figure**
 
-experiment/plot.py : generate linear regression, PCA plots etc. in the paper 
+experiment/figures.py : script used to re-generate figures in the paper
 
-experiment/create_nbj_file.py : create jaccard distance matrix to build neighbor joining tree 
+**Paper Results**
+
+results/benchmarking: 
+1) CNN_prediction_?.txt: CNN prediction results 
+2) set?_correct_pvalue_results_metrics: PlasmidHawk CORRECT mode prediction results metrics
+3) set?_supermax_results_metrics: PlasmidHawk MAX mode prediction results metrics
+4) set?_correct_pvalue_results: PlasmidHawk CORRECT mode prediction results
+5) set?_supermax_results: PlasmidHawk MAX mode prediction results 
+6) train?.txt: plasmids in the training set
+7) test?.txt: plasmids in the testing set
+
+results/negative_control: 
+1) *query.delta.mcoords: plasmid 116938 or 105687 alignment to the set2 pan-genome sequence
+2) true_neg_correct_prediction.txt: PlasmidHawk CORRECT mode prediction for 116938 or 105687
+3) true_neg_correct_prediction_results_metrics.txt: PlasmidHawk CORRECT mode prediction results metrics for 116938 or 105687
+
+results/pCI_YFP: 
+1) *query.delta.mcoords: pCI_YFP alignment to the complete pan-genome sequence
+2) pCI_YFP_max_prediction: PlasmidHawk MAX mode prediction 
+3) pCI_YFP_supermax_prediction: PlasmidHawk MAX mode prediction (top 50 labs)
+4) SEP19_pCI_YFP_correct_prediction: PlasmidHawk CORRECT mode prediction 
+
+results/lab_host_type.txt: lab vector host types
+results/col_ssupport_tree_name_inst.newick: lab-relatedness tree
+results/lab_jaccard_distance.txt: lab jaccard distances
+results/neighbot_jd_895lab_score.txt: lab name ; averaged lab jaccard distance; averaged lab score
+results/within_lab_research_diversity.txt: within-lab research diversity score
+results/normalized_within_lab_research_diversity.txt: normalized within-lab research diversity score
 
 **Example**
 
