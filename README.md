@@ -193,7 +193,8 @@ results/pCI_YFP:
 results/lab_host_type.txt: lab vector host types
 results/col_ssupport_tree_name_inst.newick: lab-relatedness tree
 results/lab_jaccard_distance.txt: lab jaccard distances
-results/neighbot_jd_895lab_score.txt: lab name ; averaged lab jaccard distance; averaged lab score
+results/neighbot_jd_895lab_score.txt: 
+lab name ; averaged lab jaccard distance; averaged lab score
 results/within_lab_research_diversity.txt: within-lab research diversity score
 results/normalized_within_lab_research_diversity.txt: normalized within-lab research diversity score
 
