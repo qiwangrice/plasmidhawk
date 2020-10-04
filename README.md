@@ -157,19 +157,7 @@ The study is conducted using Plaster v1.0.0. (available on conda pan-plaster)
 
 **PlasmidHawk approach:**
 
-plaster.py: build pan-genome using Plaster
-
-plasmidhawk_annotation.py: annotate pan-genomes with lab information
-
-plasmidhawk_prediction.py: PlasmidHawk prediction (MAX, SUPERMAX, CORRECT)
-
-experiment/plasmidhawk_prediction_[max,supermax,correct]_check.py: 
-
-check PlasmidHawk prediction accruacy [MAX,SUPERMAX,CORRECT]
-
-experiment/plasmidhawk_alignment.py: align plasmids to the pan-genome in parallel
-
-experiment/plasmidhawk_experiment.py: command lines used to run all the scripts above.  
+detailed information is available on data branch
 
 **CNN approach:**
 
@@ -181,9 +169,7 @@ experiment/CNN_test.py: testing CNN
 
 **Paper Figure**
 
-experiment/plot.py : generate linear regression, PCA plots etc. in the paper 
-
-experiment/create_nbj_file.py : create jaccard distance matrix to build neighbor joining tree 
+detailed information is available on data branch
 
 **Example**
 
