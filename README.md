@@ -166,7 +166,8 @@ experiment/CNN_test.py: testing CNN
 
 **Paper Figure**
 
-experiment/figures.py : script used to re-generate figures in the paper
+experiment/figures.py : script used to generate figures in the paper
+Supplementary: all figures used in the paper
 
 **Paper Results**
 
