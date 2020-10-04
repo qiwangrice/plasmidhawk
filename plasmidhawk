@@ -110,7 +110,7 @@ class prediction_function():
         
     #alignment
     def dnadiff(self):
-        with Pool(self.thread//6) as pool:
+        with Pool(max(self.thread//6, 1)) as pool:
             list(tqdm(pool.imap(partial(run_nucmer, ref=self.ref, work_dir=self.work_dir, logger=self.logger), self.query), total=len(self.query)))
             
     def onlydiff(self):
