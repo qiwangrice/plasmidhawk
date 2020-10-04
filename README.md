@@ -5,6 +5,12 @@ Sequence alignment-based lab-of-origin prediction software. Scripts and results 
 ## Dependencies
 **Dependencies:** In order to run PlasmidHawk, you will need [Python 3.x](https://www.python.org/download/releases/3.0/), [biopython](https://biopython.org/), [plaster](https://anaconda.org/bioconda/pan-plaster), `tqdm` and [mummer-4.0.0beta2](https://github.com/mummer4/mummer/releases). Note that if installing through `conda`, you are only required to install `plaster` as the rest of the dependencies will ship with it as well.
 
+## **Conda Install**
+```
+conda create --name plasmidhawk python=3.7 mummer4 tqdm biopython pan-plaster
+```
+
+It only takes few minutes to install the software
 
 ## **Usage**
 
@@ -137,6 +143,8 @@ optional arguments:
 ./plasmidhawk predict correct example/exp_pangenome.fasta example/exp_pangenome_lab.tsv example/exp_pred*.fasta -o example/correct_results.txt
 ```
 
+The example should take less than 5 minutes to finish the whole process. 
+
 ## **Description**
 
 **Pipeline**
@@ -145,21 +153,11 @@ optional arguments:
 
 ## **Paper**
 
+The study is conducted using Plaster v1.0.0. (available on conda pan-plaster)
+
 **PlasmidHawk approach:**
 
-plaster.py: build pan-genome using Plaster
-
-plasmidhawk_annotation.py: annotate pan-genomes with lab information
-
-plasmidhawk_prediction.py: PlasmidHawk prediction (MAX, SUPERMAX, CORRECT)
-
-experiment/plasmidhawk_prediction_[max,supermax,correct]_check.py: 
-
-check PlasmidHawk prediction accruacy [MAX,SUPERMAX,CORRECT]
-
-experiment/plasmidhawk_alignment.py: align plasmids to the pan-genome in parallel
-
-experiment/plasmidhawk_experiment.py: command lines used to run all the scripts above.  
+detailed information is available on data branch
 
 **CNN approach:**
 
@@ -171,9 +169,7 @@ experiment/CNN_test.py: testing CNN
 
 **Paper Figure**
 
-experiment/plot.py : generate linear regression, PCA plots etc. in the paper 
-
-experiment/create_nbj_file.py : create jaccard distance matrix to build neighbor joining tree 
+detailed information is available on data branch
 
 **Example**
 
