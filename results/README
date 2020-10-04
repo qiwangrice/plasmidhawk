@@ -11,3 +11,8 @@ b) set?_correct_pvalue_results_metrics.txt
 5th - column: Predicted labs: aligned fragment;number of labs annotated with the fragment
 
 The last eight lines represent the accuracy of PlasmidHawk lab-of-origin prediction at different thresholds. 
+
+3) results.txt
+Benchmakring result summary
+1st columen: Method name
+2nd- column: accuracy;standard deviation
