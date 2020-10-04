@@ -7,8 +7,6 @@ Sequence alignment-based lab-of-origin prediction software. Scripts and results 
 
 ## **Conda Install**
 ```
-conda install pan-plaster
-
 conda create --name plasmidhawk python=3.7 mummer4 tqdm biopython pan-plaster
 ```
 
