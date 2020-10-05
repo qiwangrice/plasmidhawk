@@ -53,7 +53,7 @@ optional arguments:
 The following command will run `plaster` on each file listed in `Demo/exp_input.txt` and output two files:
 `example/example_pangenome.fasta` and `example/example_pangenome.tsv`
 ```
-plaster Demo/example_input.txt -o Demo/example_pangenome -r
+plaster Demo/exp_input.txt -o Demo/example_pangenome -r
 ```
 
 Alternatively, if you wish to run plaster on all files in some directory, you can pass in a list of files:
@@ -91,7 +91,7 @@ optional arguments:
 **Example:**
 
 ``
-./plasmidhawk annotate Demo/example_pangenome.tsv Demo/example_lab_plasmid.txt
+./plasmidhawk annotate Demo/example_pangenome.tsv Demo/exp_lab_plasmid.txt
 ``
 
 ### **Step3** Lab-of-origin Prediction
@@ -142,7 +142,7 @@ optional arguments:
 **Example:**
 
 ```
-./plasmidhawk predict correct Demo/example_pangenome.fasta Demo/example_pangenome_lab.tsv Demo/example_pred*.fasta -o Demo/example_correct_results.txt
+./plasmidhawk predict correct Demo/example_pangenome.fasta Demo/example_pangenome_lab.tsv Demo/exp_pred*.fasta -o Demo/example_correct_results.txt
 ```
 
 The Demo should take less than 5 minutes to finish the whole process.  
