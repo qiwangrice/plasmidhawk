@@ -225,3 +225,5 @@ Demo/exp_truth.txt: testing plasmids and their depositing labs; plasmidhawk_pred
 Demo/exp_pred*.fasta: testing sequence fasta file
 
 Demo/exp_train*.fasta: training sequence fasta file
+
+Demo/Expected_output: expected output files for the naive example
