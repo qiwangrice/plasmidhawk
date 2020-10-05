@@ -105,7 +105,7 @@ class prediction_function():
         for filename in tqdm(self.query):
             temp_prefix = os.path.join(self.work_dir, Path(filename).stem)
             run_command(
-                "nucmer -t %i --maxmatch -l 10 -c 50 %s %s -p %s.query" %(self.thread, self.ref, filename, temp_prefix),
+                "nucmer -t %i --maxmatch -l 20 -c 50 %s %s -p %s.query" %(self.thread, self.ref, filename, temp_prefix),
                 self.logger)
             deltaname = "%s.query.delta"%temp_prefix
             # run_command("delta-filter -i %i %s > %s.delta-filter" %(self.identity, deltaname, deltaname),
