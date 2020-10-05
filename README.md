@@ -2,8 +2,10 @@
 
 Sequence alignment-based lab-of-origin prediction software. Scripts and results for the [publication](https://www.biorxiv.org/content/10.1101/2020.05.22.110270v1) are in the [data/ branch](https://gitlab.com/treangenlab/plasmidhawk/-/tree/data).
 
-## Dependencies
-**Dependencies:** In order to run PlasmidHawk, you will need [Python 3.x](https://www.python.org/download/releases/3.0/), [biopython](https://biopython.org/), [plaster](https://anaconda.org/bioconda/pan-plaster), `tqdm` and [mummer-4.0.0beta2](https://github.com/mummer4/mummer/releases). Note that if installing through `conda`, you are only required to install `plaster` as the rest of the dependencies will ship with it as well.
+## Installation
+PlasmidHawk can be installed through `conda` via `conda install -c bioconda plasmidhawk`. 
+
+**Dependencies:** In order to run PlasmidHawk without installing via `conda`, you will need [Python 3.x](https://www.python.org/download/releases/3.0/), [biopython](https://biopython.org/), [plaster](https://gitlab.com/treangenlab/plaster), `tqdm` and [mummer-4.0.0beta2](https://github.com/mummer4/mummer/releases). Note that if installing through `conda`, you are only required to install `plaster` as the rest of the dependencies will ship with it as well.
 
 ## **Conda Install**
 ```
@@ -66,12 +68,12 @@ plaster example/exp_train*.fasta -o example/exp_pangenome -r
 Next we will want to annotate each fragment with its known lab(s) of origin. The following command will output a file with the `_lab.tsv` suffix that contains a mapping from each lab to all of the fragments.
 
 ```
-./plasmidhawk annotate [Flags]
+plasmidhawk annotate [Flags]
 ```
 
 
 ```
-./plasmidhawk annotate -h
+plasmidhawk annotate -h
 usage: plasmidhawk annotate [-h] [-o OUTPUT] frag-metadata plasmid-metadata
 
 positional arguments:
@@ -89,18 +91,18 @@ optional arguments:
 **Example:**
 
 ``
-./plasmidhawk annotate example/exp_pangenome.tsv example/exp_lab_plasmid.txt
+plasmidhawk annotate example/exp_pangenome.tsv example/exp_lab_plasmid.txt
 ``
 
 ### **Step3** Lab-of-origin Prediction
 
 We can now run the prediction mode of `plasmidhawk` and predict the source lab of input plasmids. 
 ```
-./plasmidhawk predict [Flags]
+plasmidhawk predict [Flags]
 ```
 
 ```
-./plasmidhawk predict -h
+plasmidhawk predict -h
 usage: plasmidhawk predict [-h] [-o OUTPUT] [-s] [-w WORK_DIR] [-t THREAD]
                            [-d IDENTITY] [-v]
                            [{max,supermax,correct}] input-pangenome-fasta
@@ -140,7 +142,7 @@ optional arguments:
 **Example:**
 
 ```
-./plasmidhawk predict correct example/exp_pangenome.fasta example/exp_pangenome_lab.tsv example/exp_pred*.fasta -o example/correct_results.txt
+plasmidhawk predict correct example/exp_pangenome.fasta example/exp_pangenome_lab.tsv example/exp_pred*.fasta -o example/correct_results.txt
 ```
 
 The example should take less than 5 minutes to finish the whole process. 
@@ -151,38 +153,3 @@ The example should take less than 5 minutes to finish the whole process.
 
 ![](image/plasmidhawk_pipeline.png)
 
-## **Paper**
-
-The study is conducted using Plaster v1.0.0. (available on conda pan-plaster)
-
-**PlasmidHawk approach:**
-
-detailed information is available on data branch
-
-**CNN approach:**
-
-experiment/ML_data_preprocess.py: pre-process data
-
-experiment/CNN_trainining.py: training CNN
-
-experiment/CNN_test.py: testing CNN
-
-**Paper Figure**
-
-detailed information is available on data branch
-
-**Example**
-
-example/ : Naive example files are provided to test plasmidhawk program
-
-example/exp_input.txt: a list of training sequences file names, which are separted by tab ; plaster.py input file
-
-example/exp_lab_plasmid.txt: plasmids and their depositing labs metadata; plasmidhawk_annotation.py input file
-
-example/exp_prerdiction_input.txt: a list of testing sequences file names, which are separted by tab; plasmidhawk_prediction.py input file 
-
-example/exp_truth.txt: testing plasmids and their depositing labs; plasmidhawk_prediction_[max,supermax,correct]_check.py input file 
-
-example/exp_pred*.fasta: testing sequence fasta file
-
-example/exp_train*.fasta: training sequence fasta file
