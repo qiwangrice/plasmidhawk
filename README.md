@@ -2,21 +2,41 @@
 
 Sequence alignment-based lab-of-origin prediction software. Scripts and results for the [publication](https://www.biorxiv.org/content/10.1101/2020.05.22.110270v1) are in the [data/ branch](https://gitlab.com/treangenlab/plasmidhawk/-/tree/data).
 
-## Dependencies
+## 1. System Requirements
+
+### a. Dependencies
 **Dependencies:** In order to run PlasmidHawk, you will need [Python 3.x](https://www.python.org/download/releases/3.0/), [biopython](https://biopython.org/), [plaster](https://anaconda.org/bioconda/pan-plaster), `tqdm` and [mummer-4.0.0beta2](https://github.com/mummer4/mummer/releases). Note that if installing through `conda`, you are only required to install `plaster` as the rest of the dependencies will ship with it as well.
 
-## **Conda Install**
+### b. Versions
+
+We use Plaster v1.0.0. to benchamark PlasmidHawk, which can be installed via 
+```
+conda install pan-plaster
+```
+
+### c. Hardware
+
+No special requirement in hardware
+
+## 2. Installation Guide
+
+### a. Conda Install
 ```
 conda create --name plasmidhawk python=3.7 mummer4 tqdm biopython pan-plaster
 ```
+
+### b. Install Time
+
 It takes few minutes to install the software
 
-## **Usage**
+## 3. Instructions for Use
+
+### a. Usage
 
 **Note**: The file path used in PlasmidHawk/Plaster should **NOT** contain any space. 
 Otherwise, there will be an error message. 
 
-### **Step1** Pan-genome construction
+#### **Step1** Pan-genome Construction
 ```
 usage: plaster [-h] [-r] [-t TEMPLATE] [-o OUTPUT] [-w WORK_DIR] [-p THREADS]
                [-l LENGTH] [-i ID_CUTOFF] [-v]
@@ -48,22 +68,7 @@ optional arguments:
 
 ```
 
-**Example:**
-
-The following command will run `plaster` on each file listed in `Demo/exp_input.txt` and output two files:
-`example/example_pangenome.fasta` and `example/example_pangenome.tsv`
-```
-plaster Demo/exp_input.txt -o Demo/example_pangenome -r
-```
-
-Alternatively, if you wish to run plaster on all files in some directory, you can pass in a list of files:
-```
-plaster Demo/example_train*.fasta -o Demo/example_pangenome -r
-```
-
-
-
-### **Step2** Pan-genome annotation
+#### **Step2** Pan-genome Annotation
 
 Next we will want to annotate each fragment with its known lab(s) of origin. The following command will output a file with the `_lab.tsv` suffix that contains a mapping from each lab to all of the fragments.
 
@@ -88,13 +93,8 @@ optional arguments:
 
 ```
 
-**Example:**
 
-``
-./plasmidhawk annotate Demo/example_pangenome.tsv Demo/exp_lab_plasmid.txt
-``
-
-### **Step3** Lab-of-origin Prediction
+#### **Step3** Lab-of-origin Prediction
 
 We can now run the prediction mode of `plasmidhawk` and predict the source lab of input plasmids. 
 ```
@@ -138,22 +138,55 @@ optional arguments:
   -v, --verbose         Print verbose output
 
 ```
+### b. Reproduction Instructions
 
-**Example:**
+We use default settings in the publication. 
 
+## 4. Demo
+
+### a. Instructions
+
+**1. Pan-genome Construction**
+
+
+The following command will run `plaster` on each file listed in `Demo/exp_input.txt` and output two files:
+`example/example_pangenome.fasta` and `example/example_pangenome.tsv`
+
+```
+plaster Demo/exp_input.txt -o Demo/example_pangenome -r
+```
+
+Alternatively, if you wish to run plaster on all files in some directory, you can pass in a list of files:
+```
+plaster Demo/example_train*.fasta -o Demo/example_pangenome -r
+```
+
+**2. Pan-genome Annotation**
+
+```
+./plasmidhawk annotate Demo/example_pangenome.tsv Demo/exp_lab_plasmid.txt
+```
+
+**3. PlasmidHawk Prediction (CORRECT mode)**
 ```
 ./plasmidhawk predict correct Demo/example_pangenome.fasta Demo/example_pangenome_lab.tsv Demo/exp_pred*.fasta -o Demo/example_correct_results.txt
 ```
+### b. Expected Output
 
-The Demo should take less than 5 minutes to finish the whole process.  
+Expected Output files can be found in Demo/Expected_output
 
-## **Description**
+### c. Run Time
 
-**Pipeline**
+The Demo should take less than 5 minutes to finish the whole process. 
+
+
+## Description
+
+### Pipeline
 
 ![](image/plasmidhawk_pipeline.png)
 
-## **Paper**
+### Paper
 
 **PlasmidHawk approach:**
 
