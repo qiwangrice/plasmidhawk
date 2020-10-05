@@ -16,6 +16,9 @@ It only takes few minutes to install the software
 
 ## **Usage**
 
+**Note**: The file path used in PlasmidHawk/Plaster should **NOT** contain any space. 
+Otherwise, there will be an error message. 
+
 ### **Step1** Pan-genome construction
 ```
 usage: plaster [-h] [-r] [-t TEMPLATE] [-o OUTPUT] [-w WORK_DIR] [-p THREADS]
