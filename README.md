@@ -142,7 +142,7 @@ optional arguments:
 ./plasmidhawk predict correct example/exp_pangenome.fasta example/exp_pangenome_lab.tsv example/exp_pred*.fasta -o example/correct_results.txt
 ```
 
-The example should be finished in less than 5 minutes. 
+The example should take less than 5 minutes to finish the whole process.  
 
 ## **Description**
 
