@@ -24,6 +24,10 @@ No special requirement in hardware
 ```
 conda create --name plasmidhawk python=3.7 mummer4 tqdm biopython pan-plaster
 ```
+To acitvate the PlasmidHawk environment, 
+```
+conda activate plasmidhawk
+```
 
 ### b. Install Time
 
