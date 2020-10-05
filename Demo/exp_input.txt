@@ -1,7 +1,7 @@
-example/exp_train1.fasta
-example/exp_train2.fasta
-example/exp_train3.fasta
-example/exp_train4.fasta
-example/exp_train5.fasta
-example/exp_train6.fasta
+Demo/exp_train1.fasta
+Demo/exp_train2.fasta
+Demo/exp_train3.fasta
+Demo/exp_train4.fasta
+Demo/exp_train5.fasta
+Demo/exp_train6.fasta
 
