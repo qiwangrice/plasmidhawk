@@ -5,6 +5,11 @@ Sequence alignment-based lab-of-origin prediction software. Scripts and results 
 ## Dependencies
 **Dependencies:** In order to run PlasmidHawk, you will need [Python 3.x](https://www.python.org/download/releases/3.0/), [biopython](https://biopython.org/), [plaster](https://anaconda.org/bioconda/pan-plaster), `tqdm` and [mummer-4.0.0beta2](https://github.com/mummer4/mummer/releases). Note that if installing through `conda`, you are only required to install `plaster` as the rest of the dependencies will ship with it as well.
 
+## **Conda Install**
+```
+conda create --name plasmidhawk python=3.7 mummer4 tqdm biopython pan-plaster
+```
+It takes few minutes to install the software
 
 ## **Usage**
 
@@ -136,6 +141,8 @@ optional arguments:
 ```
 ./plasmidhawk predict correct example/exp_pangenome.fasta example/exp_pangenome_lab.tsv example/exp_pred*.fasta -o example/correct_results.txt
 ```
+
+The example should be finished in less than 5 minutes. 
 
 ## **Description**
 
