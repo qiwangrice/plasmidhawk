@@ -50,8 +50,8 @@ optional arguments:
 
 **Example:**
 
-The following command will run `plaster` on each file listed in `example/exp_input.txt` and output two files:
-`example/exp_pangenome.fasta` and `example/exp_pangenome.tsv`
+The following command will run `plaster` on each file listed in `Demo/exp_input.txt` and output two files:
+`example/example_pangenome.fasta` and `example/example_pangenome.tsv`
 ```
 plaster Demo/example_input.txt -o Demo/example_pangenome -r
 ```
@@ -142,7 +142,7 @@ optional arguments:
 **Example:**
 
 ```
-./plasmidhawk predict correct Demo/example_pangenome.fasta Demo/exp_pangenome_lab.tsv Demo/example_pred*.fasta -o Demo/example_correct_results.txt
+./plasmidhawk predict correct Demo/example_pangenome.fasta Demo/example_pangenome_lab.tsv Demo/example_pred*.fasta -o Demo/example_correct_results.txt
 ```
 
 The Demo should take less than 5 minutes to finish the whole process.  
