@@ -1,6 +1,6 @@
 # **PlasmidHawk**
 
-Sequence alignment-based lab-of-origin prediction software. Scripts and results for the [publication](https://www.biorxiv.org/content/10.1101/2020.05.22.110270v1) are in the [data/ branch](https://gitlab.com/treangenlab/plasmidhawk/-/tree/data).
+Sequence alignment-based lab-of-origin prediction software. Scripts and results for the [publication](https://www.biorxiv.org/content/10.1101/2020.05.22.110270v1) are in the [data branch](https://gitlab.com/treangenlab/plasmidhawk/-/tree/data).
 
 ## Installation
 PlasmidHawk can be installed through `conda` via `conda install -c bioconda plasmidhawk`. 
