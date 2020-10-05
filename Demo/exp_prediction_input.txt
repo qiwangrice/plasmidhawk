@@ -1,2 +1,2 @@
-example/exp_pred1.fasta
-example/exp_pred2.fasta
+Demo/exp_pred1.fasta
+Demo/exp_pred2.fasta
