@@ -53,12 +53,12 @@ optional arguments:
 The following command will run `plaster` on each file listed in `example/exp_input.txt` and output two files:
 `example/exp_pangenome.fasta` and `example/exp_pangenome.tsv`
 ```
-plaster example/exp_input.txt -o example/exp_pangenome -r
+plaster Demo/example_input.txt -o Demo/example_pangenome -r
 ```
 
 Alternatively, if you wish to run plaster on all files in some directory, you can pass in a list of files:
 ```
-plaster example/exp_train*.fasta -o example/exp_pangenome -r
+plaster Demo/example_train*.fasta -o Demo/example_pangenome -r
 ```
 
 
@@ -91,7 +91,7 @@ optional arguments:
 **Example:**
 
 ``
-./plasmidhawk annotate example/exp_pangenome.tsv example/exp_lab_plasmid.txt
+./plasmidhawk annotate Demo/example_pangenome.tsv Demo/example_lab_plasmid.txt
 ``
 
 ### **Step3** Lab-of-origin Prediction
@@ -142,10 +142,10 @@ optional arguments:
 **Example:**
 
 ```
-./plasmidhawk predict correct example/exp_pangenome.fasta example/exp_pangenome_lab.tsv example/exp_pred*.fasta -o example/correct_results.txt
+./plasmidhawk predict correct Demo/example_pangenome.fasta Demo/exp_pangenome_lab.tsv Demo/example_pred*.fasta -o Demo/example_correct_results.txt
 ```
 
-The example should take less than 5 minutes to finish the whole process.  
+The Demo should take less than 5 minutes to finish the whole process.  
 
 ## **Description**
 
@@ -212,16 +212,16 @@ lab name ; averaged lab jaccard distance; averaged lab score
 
 **Example**
 
-example/ : Naive example files are provided to test plasmidhawk program
+Demo/ : Naive example files are provided to test plasmidhawk program
 
-example/exp_input.txt: a list of training sequences file names, which are separted by tab ; plaster.py input file
+Demo/exp_input.txt: a list of training sequences file names, which are separted by tab ; plaster.py input file
 
-example/exp_lab_plasmid.txt: plasmids and their depositing labs metadata; plasmidhawk_annotation.py input file
+Demo/exp_lab_plasmid.txt: plasmids and their depositing labs metadata; plasmidhawk_annotation.py input file
 
-example/exp_prerdiction_input.txt: a list of testing sequences file names, which are separted by tab; plasmidhawk_prediction.py input file 
+Demo/exp_prerdiction_input.txt: a list of testing sequences file names, which are separted by tab; plasmidhawk_prediction.py input file 
 
-example/exp_truth.txt: testing plasmids and their depositing labs; plasmidhawk_prediction_[max,supermax,correct]_check.py input file 
+Demo/exp_truth.txt: testing plasmids and their depositing labs; plasmidhawk_prediction_[max,supermax,correct]_check.py input file 
 
-example/exp_pred*.fasta: testing sequence fasta file
+Demo/exp_pred*.fasta: testing sequence fasta file
 
-example/exp_train*.fasta: training sequence fasta file
+Demo/exp_train*.fasta: training sequence fasta file

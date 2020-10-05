@@ -1,0 +1,4 @@
+>example/exp_pred1.fasta_20001_1
+1:	LabA	LabB	LabC	
+>example/exp_pred2.fasta_20002_1
+1:	LabA	LabC	
