@@ -90,7 +90,7 @@ def annotate(frag_metadata, plasmid_metadata, output_name):
 def run_nucmer(filename, ref, work_dir, logger):
     temp_prefix = os.path.join(work_dir, Path(filename).stem)
     run_command(
-        "nucmer -t 1 --maxmatch -l 10 -c 50 %s %s -p %s.query" % (ref, filename, temp_prefix),
+        "nucmer -t 1 --maxmatch -l 20 -c 50 %s %s -p %s.query" % (ref, filename, temp_prefix),
         logger)
     deltaname = "%s.query.delta"%temp_prefix
     run_command("dnadiff -d %s -p %s" %(deltaname, deltaname), logger)
