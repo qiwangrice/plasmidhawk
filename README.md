@@ -11,7 +11,7 @@ Sequence alignment-based lab-of-origin prediction software. Scripts and results 
 
 We use Plaster v1.0.0. to benchamark PlasmidHawk, which can be installed via 
 ```
-conda install pan-plaster
+conda install pan-plaster=1.0.0
 ```
 
 ### c. Hardware
@@ -22,7 +22,7 @@ No special requirement in hardware
 
 ### a. Conda Install
 ```
-conda create --name plasmidhawk python=3.7 mummer4 tqdm biopython pan-plaster
+conda create --name plasmidhawk python=3.7 mummer4 tqdm biopython pan-plaster=1.0.0
 ```
 To acitvate the PlasmidHawk environment, 
 ```
