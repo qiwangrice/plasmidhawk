@@ -218,7 +218,7 @@ Supplementary: all figures used in the paper
 
 **Paper Results**
 
-results/benchmarking: 
+results/benchmark_results: 
 1) CNN_prediction_?.txt: CNN prediction results 
 2) set?_correct_pvalue_results_metrics: PlasmidHawk CORRECT mode prediction results metrics
 3) set?_supermax_results_metrics: PlasmidHawk MAX mode prediction results metrics
