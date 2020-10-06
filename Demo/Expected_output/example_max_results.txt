@@ -1,7 +1,0 @@
->example/exp_pred1.fasta_20001_1
-LabA:	frag_0	
-LabB:	frag_0	
-LabC:	frag_0	
->example/exp_pred2.fasta_20002_1
-LabA:	frag_2	
-LabC:	frag_2	
