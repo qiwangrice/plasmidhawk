@@ -314,7 +314,7 @@ class prediction_function():
                     handle.write(str(lab[0])+":"+"\t"+str(lab[1])+";")
                     if lab[0] in lab_analysis:
                         pvalue = lab_analysis[lab[0]][0]
-                        handle.write("%f\t"%round(pvalue,4))
+                        handle.write("%E\t"%pvalue)
                         frags = lab_analysis[lab[0]][1] 
                         for info in frags: #infor[0]: fragment, info[1]: lab number
                             handle.write(str(info[0])+";"+str(info[1])+"\t")
