@@ -1,5 +1,8 @@
 # **PlasmidHawk**
 
+DOI:
+https://doi.org/10.5281/zenodo.4405001
+
 Sequence alignment-based lab-of-origin prediction software. Scripts and results for the [publication](https://www.biorxiv.org/content/10.1101/2020.05.22.110270v1) are in the [data/ branch](https://gitlab.com/treangenlab/plasmidhawk/-/tree/data).
 
 ## 1. System Requirements
