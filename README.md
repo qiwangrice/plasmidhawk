@@ -5,14 +5,7 @@ Sequence alignment-based lab-of-origin prediction software. Scripts and results 
 ## Installation
 PlasmidHawk can be installed through `conda` via `conda install -c bioconda plasmidhawk`. 
 
-**Dependencies:** In order to run PlasmidHawk without installing via `conda`, you will need [Python 3.x](https://www.python.org/download/releases/3.0/), [biopython](https://biopython.org/), [plaster](https://gitlab.com/treangenlab/plaster), `tqdm` and [mummer-4.0.0beta2](https://github.com/mummer4/mummer/releases). Note that if installing through `conda`, you are only required to install `plaster` as the rest of the dependencies will ship with it as well.
-
-## **Conda Install**
-```
-conda create --name plasmidhawk python=3.7 mummer4 tqdm biopython pan-plaster
-```
-
-It only takes few minutes to install the software
+**Dependencies:** In order to run PlasmidHawk without installing via `conda`, you will need [Python 3.x](https://www.python.org/download/releases/3.0/), [biopython](https://biopython.org/), [plaster](https://gitlab.com/treangenlab/plaster), `tqdm` and [mummer-4.0.0beta2](https://github.com/mummer4/mummer/releases). Note that if installing through `conda`, you are only required to install `plasmidhawk` as the rest of the dependencies will ship with it as well.
 
 ## **Usage**
 
